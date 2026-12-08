@@ -2,14 +2,12 @@
 
 namespace App\Services;
 
+use App\Jobs\NotifyBlogPost;
 use App\Models\Blog;
 use App\Models\BlogPost;
-use App\Notifications\NewBlogPostNotification;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 
 class FeedService
 {
@@ -319,61 +317,42 @@ class FeedService
             }
 
             $parsed = $this->parseXml($response->body());
-            $newPosts = [];
 
-            // Se o título do blog estava genérico ou vazio, atualiza
-            if (empty($blog->title) && ! empty($parsed['title'])) {
-                $blog->update(['title' => $parsed['title']]);
-            }
+            return $blog->getConnection()->transaction(function () use ($blog, $parsed, $notify): array {
+                $current = Blog::query()->find($blog->id);
+                $newPosts = [];
+                if ($current !== null) {
+                    $shouldNotify = $notify && $current->baselined_at !== null && $current->is_active;
 
-            foreach ($parsed['items'] as $itemData) {
-                $existing = BlogPost::where('blog_id', $blog->id)
-                    ->where('guid', $itemData['guid'])
-                    ->first();
+                    foreach ($parsed['items'] as $item) {
+                        $post = $current->posts()->firstOrCreate(['guid' => $item['guid']], [
+                            'title' => $item['title'],
+                            'url' => $item['url'],
+                            'published_at' => $item['published_at']?->utc() ?? now(),
+                        ]);
 
-                if (! $existing) {
-                    $newPost = BlogPost::create([
-                        'blog_id' => $blog->id,
-                        'guid' => $itemData['guid'],
-                        'title' => $itemData['title'],
-                        'url' => $itemData['url'],
-                        'published_at' => $itemData['published_at'] ?? now(),
-                        'notified_at' => null,
-                    ]);
-
-                    if ($notify && $blog->is_active && ! empty($blog->notify_email)) {
-                        try {
-                            app(MailSettings::class)->configure();
-                            Notification::route('mail', $blog->notify_email)
-                                ->notify(new NewBlogPostNotification($blog, $newPost));
-
-                            $newPost->update(['notified_at' => now()]);
-                            Log::info("Notificação de novo post enviada com sucesso para {$blog->notify_email}", [
-                                'blog' => $blog->title,
-                                'post' => $newPost->title,
-                            ]);
-                        } catch (Exception $e) {
-                            Log::error('Erro ao enviar notificação de novo post.', [
-                                'blog_id' => $blog->id,
-                                'post_id' => $newPost->id,
-                            ]);
+                        if ($post->wasRecentlyCreated) {
+                            $newPosts[] = $post;
+                            if ($shouldNotify) {
+                                NotifyBlogPost::dispatch($post->id)->onConnection('database')->beforeCommit();
+                            }
                         }
                     }
 
-                    $newPosts[] = $newPost;
+                    $current->update([
+                        'title' => $current->title ?: $parsed['title'],
+                        'baselined_at' => $current->baselined_at ?? now(),
+                        'last_checked_at' => now(),
+                        'last_error' => null,
+                    ]);
                 }
-            }
 
-            $blog->update([
-                'last_checked_at' => now(),
-                'last_error' => null,
-            ]);
-
-            return [
-                'new_posts_count' => count($newPosts),
-                'total_posts_in_feed' => count($parsed['items']),
-                'new_posts' => $newPosts,
-            ];
+                return [
+                    'new_posts_count' => count($newPosts),
+                    'total_posts_in_feed' => count($parsed['items']),
+                    'new_posts' => $newPosts,
+                ];
+            });
         } catch (Exception $e) {
             $blog->update([
                 'last_checked_at' => now(),

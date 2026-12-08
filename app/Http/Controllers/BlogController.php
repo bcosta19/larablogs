@@ -21,6 +21,7 @@ class BlogController extends Controller
     {
         $blogs = Blog::query()
             ->withCount('posts')
+            ->withCount(['posts as failed_notifications_count' => fn ($query) => $query->whereNotNull('notification_error')])
             ->with(['latestPost'])
             ->latest('id')
             ->get();
@@ -74,26 +75,22 @@ class BlogController extends Controller
             ])->withInput();
         }
 
-        // Verifica se já existe esse feed cadastrado para o mesmo email
-        $existing = Blog::where('feed_url', $discovered['feed_url'])
-            ->where('notify_email', $validated['notify_email'])
-            ->first();
+        $title = ! empty($validated['title']) ? trim($validated['title']) : $discovered['title'];
+        $blog = Blog::query()->firstOrCreate([
+            'feed_url' => $discovered['feed_url'],
+            'notify_email' => $validated['notify_email'],
+        ], [
+            'title' => $title,
+            'url' => $discovered['website_url'] ?: $rawUrl,
+            'is_active' => true,
+            'locale' => app()->getLocale(),
+        ]);
 
-        if ($existing) {
+        if (! $blog->wasRecentlyCreated) {
             return back()->withErrors([
                 'url' => "Este feed ('{$discovered['feed_url']}') já está cadastrado para o e-mail {$validated['notify_email']}.",
             ])->withInput();
         }
-
-        $title = ! empty($validated['title']) ? trim($validated['title']) : ($discovered['title'] ?: parse_url($rawUrl, PHP_URL_HOST));
-
-        $blog = Blog::create([
-            'title' => $title,
-            'url' => $discovered['website_url'] ?: $rawUrl,
-            'feed_url' => $discovered['feed_url'],
-            'notify_email' => $validated['notify_email'],
-            'is_active' => true,
-        ]);
 
         // Faz uma sincronização inicial de baseline (sem notificar os posts históricos)
         try {
@@ -117,7 +114,7 @@ class BlogController extends Controller
             $newCount = $result['new_posts_count'];
 
             if ($newCount > 0) {
-                return back()->with('success', "✓ {$newCount} novo(s) artigo(s) encontrado(s) em '{$blog->title}'! O envio das notificações foi solicitado para {$blog->notify_email}.");
+                return back()->with('success', "✓ {$newCount} novo(s) artigo(s) encontrado(s) em '{$blog->title}'!");
             }
 
             return back()->with('info', "Verificação concluída para '{$blog->title}'. O feed já está atualizado (nenhum post novo).");

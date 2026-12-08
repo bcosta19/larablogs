@@ -1,9 +1,12 @@
 <?php
 
+use App\Jobs\NotifyBlogPost;
 use App\Models\Blog;
 use App\Models\BlogPost;
 use App\Models\User;
 use App\Notifications\NewBlogPostNotification;
+use App\Services\MailSettings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -94,7 +97,7 @@ test('can store blog discovering feed from html', function () use ($sampleHtml, 
     ]);
 });
 
-test('can check blog for new posts and sends notification', function () {
+test('repeated checks queue and deliver a new post only once', function () {
     Notification::fake();
 
     $blog = Blog::create([
@@ -103,6 +106,7 @@ test('can check blog for new posts and sends notification', function () {
         'feed_url' => 'https://techblog.exemplo.com/feed.xml',
         'notify_email' => 'leitor@exemplo.com',
         'is_active' => true,
+        'baselined_at' => now(),
     ]);
 
     // Já existe o post 1 arquivado
@@ -152,6 +156,11 @@ test('can check blog for new posts and sends notification', function () {
         'title' => 'Segundo Artigo Fresquinho',
     ]);
 
+    $this->post(route('blogs.check', $blog))->assertSessionHas('info');
+    expect(DB::table('jobs')->count())->toBe(1);
+    Notification::assertNothingSent();
+    $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertSuccessful();
+
     Notification::assertSentOnDemand(
         NewBlogPostNotification::class,
         function ($notification, $channels, $notifiable) use ($blog) {
@@ -159,6 +168,7 @@ test('can check blog for new posts and sends notification', function () {
                    $notification->post->guid === 'guid-67890';
         }
     );
+    expect(BlogPost::where('guid', 'guid-67890')->firstOrFail()->notified_at)->not->toBeNull();
 });
 
 test('can toggle blog active status', function () {
@@ -226,4 +236,65 @@ test('artisan blogs:check command executes successfully', function () use ($samp
         'blog_id' => $blog->id,
         'guid' => 'guid-12345',
     ]);
+});
+
+test('a failed first check remains a baseline and an existing subscription is rejected', function () use ($sampleRss) {
+    $url = 'https://techblog.exemplo.com/feed.xml';
+    Http::fake([$url => Http::sequence()
+        ->push($sampleRss, 200, ['Content-Type' => 'application/rss+xml'])
+        ->pushStatus(503)
+        ->push($sampleRss)
+        ->push($sampleRss, 200, ['Content-Type' => 'application/rss+xml'])]);
+    $input = ['url' => $url, 'notify_email' => 'reader@example.com'];
+
+    $this->post(route('blogs.store'), $input)->assertSessionHas('success');
+    $blog = Blog::query()->sole();
+    expect($blog->baselined_at)->toBeNull();
+    $this->post(route('blogs.check', $blog))->assertSessionHas('success');
+    expect($blog->refresh()->baselined_at)->not->toBeNull()
+        ->and(DB::table('jobs')->count())->toBe(0);
+    $this->post(route('blogs.store'), $input)->assertSessionHasErrors('url');
+    expect(Blog::count())->toBe(1);
+});
+
+test('undelivered alerts are reported without marking the post notified', function () {
+    $blog = Blog::create([
+        'title' => 'Blog',
+        'url' => 'https://example.com',
+        'feed_url' => 'https://example.com/feed',
+        'notify_email' => 'reader@example.com',
+        'is_active' => true,
+    ]);
+    $post = $blog->posts()->create(['guid' => 'new', 'title' => 'New post', 'url' => 'https://example.com/post', 'published_at' => now()]);
+    $job = new NotifyBlogPost($post->id);
+    $settings = Mockery::mock(MailSettings::class);
+    $settings->shouldReceive('configure')->once()->andThrow(new RuntimeException('private provider response'));
+    $exception = null;
+    try {
+        $job->handle($settings);
+    } catch (RuntimeException $failure) {
+        $exception = $failure;
+    }
+    expect($exception?->getMessage())->toBe('Article notification could not be delivered.');
+    $job->failed($exception);
+    expect($post->refresh()->notified_at)->toBeNull();
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('blogs.0.failed_notifications_count', 1)
+        ->where('blogs.0.latest_post.notification_error', 'Article notification could not be delivered.'));
+    $blog->update(['is_active' => false]);
+    Notification::fake();
+    $job->handle($settings);
+    Notification::assertNothingSent();
+});
+
+test('the check command fails when a subscribed feed is unavailable', function () {
+    Blog::create([
+        'title' => 'Blog',
+        'url' => 'https://techblog.exemplo.com',
+        'feed_url' => 'https://techblog.exemplo.com/feed.xml',
+        'notify_email' => 'reader@example.com',
+        'is_active' => true,
+    ]);
+    Http::fake(['https://techblog.exemplo.com/feed.xml' => Http::response('', 503)]);
+    $this->artisan('blogs:check')->expectsOutputToContain('falhas: 1')->assertFailed();
 });

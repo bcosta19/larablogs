@@ -18,41 +18,30 @@ test('homepage loads correctly with editorial title and elements', function () {
 test('dark mode is default and can be toggled to light mode', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/')
-            ->waitForText('Larablogs')
-            // O tema escuro é padrão
+            ->waitFor('@theme-toggle')
             ->assertScript("document.documentElement.classList.contains('dark')", true)
-            // Clica no botão para alternar para tema claro
             ->click('@theme-toggle')
-            ->pause(300)
-            ->assertScript("document.documentElement.classList.contains('dark')", false)
-            // Clica para voltar ao tema escuro
+            ->waitUntil("! document.documentElement.classList.contains('dark')")
             ->click('@theme-toggle')
-            ->pause(300)
-            ->assertScript("document.documentElement.classList.contains('dark')", true);
+            ->waitUntil("document.documentElement.classList.contains('dark')");
     });
 });
 
 test('can switch languages dynamically in the interface', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/')
-            ->waitForText('Larablogs')
-            // Muda para Inglês
+            ->waitFor('@locale-select')
             ->select('@locale-select', 'en')
-            ->pause(300)
+            ->waitForText('Subscribe a new publication')
             ->assertScript('document.documentElement.lang', 'en')
-            ->assertSee('Subscribe a new publication')
             ->assertSee('Add to Registry', true)
-            // Muda para Espanhol
             ->select('@locale-select', 'es')
-            ->pause(300)
+            ->waitForText('Inscribir nueva publicación')
             ->assertScript('document.documentElement.lang', 'es')
-            ->assertSee('Inscribir nueva publicación')
             ->assertSee('Agregar al Registro', true)
-            // Volta para Português
             ->select('@locale-select', 'pt-BR')
-            ->pause(300)
+            ->waitForText('Inscrever nova publicação')
             ->assertScript('document.documentElement.lang', 'pt-BR')
-            ->assertSee('Inscrever nova publicação')
             ->assertSee('Adicionar ao Registro', true);
     });
 });
@@ -73,17 +62,19 @@ test('alternate themes follow the language and keep their own palette', function
     });
 });
 
-test('can switch between publications and recent articles tabs', function () {
+test('each tab shows only its own list', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/')
-            ->waitForText('Larablogs')
-            // Clica na aba de Artigos Recentes
+            ->waitFor('@locale-select')
+            ->select('@locale-select', 'en')
+            ->waitForText('Check now')
+            ->assertDontSee('Read article →')
             ->click('@tab-posts')
-            ->pause(300)
-            ->assertPresent('div')
-            // Volta para Publicações Cadastradas
+            ->waitForText('Read article →')
+            ->assertDontSee('Check now')
             ->click('@tab-blogs')
-            ->pause(300);
+            ->waitForText('Check now')
+            ->assertDontSee('Read article →');
     });
 });
 
@@ -131,7 +122,7 @@ test('site icons are not requested from Google unless enabled', function () {
     });
 });
 
-test('local user can configure email without exposing the key again', function () {
+test('the owner configures email without seeing the key again', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/')
             ->waitFor('@design-menu')

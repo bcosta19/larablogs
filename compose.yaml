@@ -13,6 +13,11 @@ x-app: &app
     - no-new-privileges:true
   cap_drop:
     - ALL
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
 
 services:
   app:
@@ -33,6 +38,8 @@ services:
   worker:
     <<: *app
     command: ["php", "artisan", "queue:work", "database", "--sleep=2", "--tries=3", "--timeout=60", "--max-time=3600"]
+    # Longer than --timeout so a deploy lets the running job finish instead of killing it mid-send.
+    stop_grace_period: 75s
     depends_on:
       app:
         condition: service_healthy

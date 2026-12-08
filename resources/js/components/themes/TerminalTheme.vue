@@ -1,42 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { BlogItem, BlogPostItem, BlogStats, FlashMessages } from '@/types';
+import { injectI18n } from '@/i18n';
+import type { DashboardThemeEmits, DashboardThemeProps } from '@/types';
 
-defineProps<{
-    blogs: BlogItem[];
-    recentPosts: BlogPostItem[];
-    stats: BlogStats;
-    flash: FlashMessages;
-    form: any;
-    checkingBlogId: number | null;
-    togglingBlogId: number | null;
-    deletingBlogId: number | null;
-}>();
+defineProps<DashboardThemeProps>();
+const emit = defineEmits<DashboardThemeEmits>();
 
-const emit = defineEmits<{
-    (e: 'submit'): void;
-    (e: 'updateForm', field: 'url' | 'notify_email' | 'title', value: string): void;
-    (e: 'prefill', title: string, url: string): void;
-    (e: 'checkNow', id: number): void;
-    (e: 'toggle', id: number): void;
-    (e: 'delete', blog: BlogItem): void;
-}>();
-
+// Command-style labels stay as they are; sentences follow the selected language.
+const { t, formatRelative } = injectI18n();
 const activeTab = ref<'blogs' | 'posts'>('blogs');
-
-const formatRelative = (dateStr: string | null): string => {
-    if (!dateStr) return 'never';
-    try {
-        const d = new Date(dateStr);
-        const diff = Math.floor((Date.now() - d.getTime()) / 1000);
-        if (diff < 60) return `${diff}s ago`;
-        if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-        if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-        return d.toISOString().slice(0, 10);
-    } catch {
-        return dateStr;
-    }
-};
 </script>
 
 <template>
@@ -72,7 +44,7 @@ const formatRelative = (dateStr: string | null): string => {
                             <span class="text-xs text-[#64748B]">--watch-feeds --emit-smtp</span>
                         </div>
                         <p class="text-xs text-[#64748B] mt-1">
-                            Autonomous RSS/Atom crawler and mail dispatcher.
+                            {{ t('header.subtitle') }}
                         </p>
                     </div>
 
@@ -242,9 +214,9 @@ const formatRelative = (dateStr: string | null): string => {
             <div v-if="activeTab === 'blogs'" class="space-y-3">
                 <div
                     v-if="blogs.length === 0"
-                    class="border border-dashed border-[#1E293B] p-8 text-center text-xs text-[#64748B] rounded"
+                    class="border border-dashed border-[#1E293B] p-8 text-center text-xs text-[#64748B] rounded uppercase"
                 >
-                    NO TARGETS CONFIGURED. INSERT URL ABOVE.
+                    {{ t('blogs.empty') }}
                 </div>
 
                 <div
@@ -286,23 +258,38 @@ const formatRelative = (dateStr: string | null): string => {
                                 >{{ blog.latest_post.title }}</a
                             >
                         </div>
+                        <div
+                            v-if="blog.failed_notifications_count > 0"
+                            dusk="failed-notifications"
+                            role="alert"
+                            class="text-[11px] text-rose-400"
+                        >
+                            [WARN] >>
+                            {{
+                                t('blogs.notifications_failed', {
+                                    count: blog.failed_notifications_count,
+                                })
+                            }}
+                        </div>
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0">
                         <button
-                            :disabled="checkingBlogId === blog.id"
+                            :disabled="busy.checking === blog.id"
                             class="px-2.5 py-1 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-950/40 rounded transition"
                             @click="emit('checkNow', blog.id)"
                         >
-                            {{ checkingBlogId === blog.id ? '[SYNCING]' : '[SYNC]' }}
+                            {{ busy.checking === blog.id ? '[SYNCING]' : '[SYNC]' }}
                         </button>
                         <button
+                            :disabled="busy.toggling === blog.id"
                             class="px-2.5 py-1 border border-[#1E293B] text-slate-400 hover:text-white rounded transition"
                             @click="emit('toggle', blog.id)"
                         >
                             {{ blog.is_active ? '[PAUSE]' : '[RESUME]' }}
                         </button>
                         <button
+                            :disabled="busy.deleting === blog.id"
                             class="px-2.5 py-1 text-rose-400 hover:bg-rose-950/30 rounded transition"
                             @click="emit('delete', blog)"
                         >
@@ -323,6 +310,12 @@ const formatRelative = (dateStr: string | null): string => {
                         <span class="text-emerald-400 font-bold mr-2">&gt;</span>
                         <span v-if="post.blog" class="text-cyan-400 mr-2"
                             >[{{ post.blog.title }}]</span
+                        >
+                        <span
+                            v-if="post.notification_error"
+                            dusk="notification-failed"
+                            class="text-rose-400 mr-2"
+                            >[{{ t('posts.notification_failed') }}]</span
                         >
                         <a :href="`/posts/${post.id}/read`" class="text-white hover:underline">{{
                             post.title

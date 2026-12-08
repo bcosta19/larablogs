@@ -30,7 +30,7 @@ Paste any blog or RSS/Atom feed URL to track new posts and receive instant alert
   <img src="docs/screenshots/larablogs-posts.png" alt="Larablogs - Recent Articles Tab" width="100%">
 </p>
 
-*Recent Articles tab — instant visual identification with origin blog favicons and delivery notification badges.*
+*Recent Articles tab — see which blog published each article and its notification status.*
 
 <p align="center">
   <img src="docs/screenshots/larablogs-light.png" alt="Larablogs in Light Theme (Warm Ivory Paper)" width="100%">
@@ -47,9 +47,8 @@ Paste any blog or RSS/Atom feed URL to track new posts and receive instant alert
 | **Smart Feed Discovery** | Enter just the blog URL (e.g., `https://laravel-news.com`); the engine automatically parses HTML for RSS/Atom `<link>` tags and common endpoints (`/feed`, `/rss`, `/atom.xml`). |
 | **Anti-Spam Baseline** | Upon subscription, existing published posts are captured as a starting baseline without sending bulk historic emails. Only *new* articles published thereafter trigger alerts. |
 | **Editorial Aesthetics** | Classical newspaper & literary journal typography with native Dark Theme (*Midnight Editorial*) as default, and instant 1-click toggle to Light Mode with `localStorage` persistence. |
-| **High-Contrast Stamps** | Protective light background frames ensure dark, black, or transparent PNG favicons remain crisp and readable in dark mode. |
 | **Multi-Language (i18n)** | Seamless real-time switching between 5 languages: 🇺🇸 English, 🇧🇷 Portuguese, 🇪🇸 Spanish, 🇫🇷 French, and 🇩🇪 German, with localized dates and relative timestamps. |
-| **Synchronous Notifications** | Inline delivery on execution — no Redis, queue workers, or external daemons required to receive alerts. |
+| **Email Alerts** | New articles are queued in SQLite. The worker retries failed sends and the dashboard identifies delivery failures. No Redis required. |
 | **Individual Control** | On-demand manual checking (*Check now* button), pause/resume toggling, and publication deletion with confirmation. |
 
 ---
@@ -107,7 +106,7 @@ Run browser tests using `composer run dusk`. They use a temporary database, test
 
 Open the navigation menu, choose Email and enter a Resend API key and sender address. These settings require signing in to the private account. Store your Laravel `APP_KEY` securely: it encrypts the Resend key in the database, and changing it makes that key unreadable. Use a Resend key limited to sending.
 
-Use a sender on a verified domain for general delivery. `onboarding@resend.dev` is intended for testing and can only send to the email address associated with your Resend account. After saving, use the test email form with your recipient address. This queues the message; keep `php artisan queue:work database` running to process it. The job retries up to three times; inspect failures with `php artisan queue:failed`. Queuing does not prove delivery. Run the scheduler below to check feeds automatically. Failed article notifications are logged and are not retried automatically.
+Use a sender on a verified domain for general delivery. `onboarding@resend.dev` only sends to the address associated with your Resend account. After saving, use the test email form. Both test emails and article alerts are queued: keep `php artisan queue:work database` running to process them. Sends are attempted up to three times; if delivery still fails, check the dashboard and `php artisan queue:failed`. A queued message has not yet been delivered.
 
 ## Background Scheduler
 

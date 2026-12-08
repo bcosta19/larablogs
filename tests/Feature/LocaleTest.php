@@ -32,3 +32,12 @@ test('invalid saved languages fall back to the supported browser language', func
         ->assertSee('<html lang="pt-BR"', false)
         ->assertInertia(fn (Assert $page) => $page->where('locale', 'pt-BR'));
 });
+
+test('feed validation messages use the request language', function () {
+    $this->withUnencryptedCookie('larablogs_locale', 'fr')
+        ->post('/blogs', ['notify_email' => 'not-an-email'])
+        ->assertSessionHasErrors([
+            'url' => 'Saisissez l’URL du blog ou du flux.',
+            'notify_email' => 'Saisissez une adresse e-mail valide.',
+        ]);
+});

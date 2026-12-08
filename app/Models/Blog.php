@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $feed_url
  * @property string $notify_email
  * @property bool $is_active
+ * @property Carbon|null $baselined_at
+ * @property string $locale
  * @property Carbon|null $last_checked_at
  * @property string|null $last_error
  * @property Carbon|null $created_at
@@ -30,6 +32,8 @@ class Blog extends Model
         'feed_url',
         'notify_email',
         'is_active',
+        'baselined_at',
+        'locale',
         'last_checked_at',
         'last_error',
     ];
@@ -41,6 +45,7 @@ class Blog extends Model
     {
         return [
             'is_active' => 'boolean',
+            'baselined_at' => 'datetime',
             'last_checked_at' => 'datetime',
         ];
     }

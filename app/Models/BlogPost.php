@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $url
  * @property Carbon|null $published_at
  * @property Carbon|null $notified_at
+ * @property string|null $notification_error
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Blog $blog
@@ -30,6 +31,7 @@ class BlogPost extends Model
         'url',
         'published_at',
         'notified_at',
+        'notification_error',
     ];
 
     /**

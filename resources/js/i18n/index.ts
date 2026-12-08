@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { inject, provide, ref, type InjectionKey, type Ref } from 'vue';
 
 export type LocaleCode = 'pt-BR' | 'en' | 'es' | 'fr' | 'de';
 
@@ -91,6 +91,10 @@ export const translations = {
             light: 'Tema Claro',
             dark: 'Tema Escuro',
         },
+        stats: {
+            active: 'Ativos',
+            articles: 'Artigos',
+        },
         form: {
             title: 'Inscrever nova publicação',
             subtitle:
@@ -104,6 +108,7 @@ export const translations = {
             suggestions: 'Sugestões:',
             submit: 'Adicionar ao Registro',
             submitting: 'Consultando Feed...',
+            new: 'Novo monitoramento',
         },
         tabs: {
             blogs: 'Publicações Cadastradas',
@@ -126,11 +131,15 @@ export const translations = {
             confirm_delete:
                 'Deseja remover "{title}" do monitoramento? Todos os artigos associados serão removidos.',
             error_prefix: 'Aviso na última checagem: {error}',
+            notifications_failed: '{count} aviso(s) de novo artigo não puderam ser entregues.',
         },
         posts: {
             empty: 'Nenhum artigo arquivado ainda.',
             notified: 'Notificado',
+            notification_failed: 'Aviso não entregue',
             read_more: 'Ler artigo →',
+            open: 'Abrir',
+            count: '{count} detectado(s)',
         },
         time: {
             never: 'Nunca verificado',
@@ -218,6 +227,10 @@ export const translations = {
             light: 'Light Mode',
             dark: 'Dark Mode',
         },
+        stats: {
+            active: 'Active',
+            articles: 'Articles',
+        },
         form: {
             title: 'Subscribe a new publication',
             subtitle:
@@ -231,6 +244,7 @@ export const translations = {
             suggestions: 'Suggestions:',
             submit: 'Add to Registry',
             submitting: 'Checking Feed...',
+            new: 'New subscription',
         },
         tabs: {
             blogs: 'Registered Publications',
@@ -253,11 +267,15 @@ export const translations = {
             confirm_delete:
                 'Do you really want to remove "{title}" from monitoring? All associated articles will be deleted.',
             error_prefix: 'Warning on last check: {error}',
+            notifications_failed: '{count} new article alert(s) could not be delivered.',
         },
         posts: {
             empty: 'No articles archived yet.',
             notified: 'Notified',
+            notification_failed: 'Alert not delivered',
             read_more: 'Read article →',
+            open: 'Open',
+            count: '{count} detected',
         },
         time: {
             never: 'Never checked',
@@ -344,6 +362,10 @@ export const translations = {
             light: 'Modo Claro',
             dark: 'Modo Oscuro',
         },
+        stats: {
+            active: 'Activos',
+            articles: 'Artículos',
+        },
         form: {
             title: 'Inscribir nueva publicación',
             subtitle:
@@ -357,6 +379,7 @@ export const translations = {
             suggestions: 'Sugerencias:',
             submit: 'Agregar al Registro',
             submitting: 'Consultando Feed...',
+            new: 'Nueva suscripción',
         },
         tabs: {
             blogs: 'Publicaciones Inscritas',
@@ -379,11 +402,15 @@ export const translations = {
             confirm_delete:
                 '¿Desea eliminar "{title}" del monitoreo? Todos los artículos asociados serán eliminados.',
             error_prefix: 'Aviso en la última verificación: {error}',
+            notifications_failed: 'No se pudieron entregar {count} aviso(s) de artículo nuevo.',
         },
         posts: {
             empty: 'Ningún artículo archivado todavía.',
             notified: 'Notificado',
+            notification_failed: 'Aviso no entregado',
             read_more: 'Leer artículo →',
+            open: 'Abrir',
+            count: '{count} detectado(s)',
         },
         time: {
             never: 'Nunca verificado',
@@ -471,6 +498,10 @@ export const translations = {
             light: 'Mode Clair',
             dark: 'Mode Sombre',
         },
+        stats: {
+            active: 'Actifs',
+            articles: 'Articles',
+        },
         form: {
             title: 'Abonner une nouvelle publication',
             subtitle:
@@ -484,6 +515,7 @@ export const translations = {
             suggestions: 'Suggestions :',
             submit: 'Ajouter au Registre',
             submitting: 'Vérification du flux...',
+            new: 'Nouvel abonnement',
         },
         tabs: {
             blogs: 'Publications Inscrites',
@@ -506,11 +538,16 @@ export const translations = {
             confirm_delete:
                 'Voulez-vous vraiment supprimer "{title}" de la surveillance ? Tous les articles associés seront supprimés.',
             error_prefix: 'Avertissement lors de la dernière vérification : {error}',
+            notifications_failed:
+                "{count} alerte(s) de nouvel article n'ont pas pu être envoyée(s).",
         },
         posts: {
             empty: 'Aucun article archivé pour le moment.',
             notified: 'Notifié',
+            notification_failed: 'Alerte non envoyée',
             read_more: "Lire l'article →",
+            open: 'Ouvrir',
+            count: '{count} détecté(s)',
         },
         time: {
             never: 'Jamais vérifié',
@@ -598,6 +635,10 @@ export const translations = {
             light: 'Heller Modus',
             dark: 'Dunkler Modus',
         },
+        stats: {
+            active: 'Aktiv',
+            articles: 'Artikel',
+        },
         form: {
             title: 'Neue Publikation abonnieren',
             subtitle: 'Geben Sie die Blog- oder RSS-Feed-URL ein, um neue Artikel zu überwachen.',
@@ -610,6 +651,7 @@ export const translations = {
             suggestions: 'Vorschläge:',
             submit: 'Zum Register hinzufügen',
             submitting: 'Prüfe Feed...',
+            new: 'Neues Abo',
         },
         tabs: {
             blogs: 'Registrierte Publikationen',
@@ -632,11 +674,16 @@ export const translations = {
             confirm_delete:
                 'Möchten Sie "{title}" wirklich aus der Überwachung entfernen? Alle zugehörigen Artikel werden gelöscht.',
             error_prefix: 'Warnung bei der letzten Überprüfung: {error}',
+            notifications_failed:
+                '{count} Benachrichtigung(en) über neue Artikel konnten nicht zugestellt werden.',
         },
         posts: {
             empty: 'Noch keine Artikel archiviert.',
             notified: 'Benachrichtigt',
+            notification_failed: 'Nicht zugestellt',
             read_more: 'Artikel lesen →',
+            open: 'Öffnen',
+            count: '{count} erkannt',
         },
         time: {
             never: 'Noch nie geprüft',
@@ -652,7 +699,34 @@ export const translations = {
     },
 };
 
-export function useI18n(initialLocale: LocaleCode = 'en') {
+export type TranslationParams = Record<string, string | number>;
+
+export interface I18n {
+    currentLocale: Ref<LocaleCode>;
+    availableLocales: LocaleInfo[];
+    initLocale: () => void;
+    setLocale: (code: LocaleCode) => void;
+    t: (path: string, params?: TranslationParams) => string;
+    formatDate: (dateStr: string | null) => string;
+    formatRelative: (dateStr: string | null) => string;
+}
+
+const i18nKey: InjectionKey<I18n> = Symbol('i18n');
+
+/** Creates the page translator and shares it with child components such as dashboard themes. */
+export function provideI18n(initialLocale: LocaleCode): I18n {
+    const i18n = useI18n(initialLocale);
+    provide(i18nKey, i18n);
+    return i18n;
+}
+
+export function injectI18n(): I18n {
+    const i18n = inject(i18nKey);
+    if (!i18n) throw new Error('injectI18n() requires a parent that called provideI18n().');
+    return i18n;
+}
+
+export function useI18n(initialLocale: LocaleCode = 'en'): I18n {
     const currentLocale = ref<LocaleCode>(initialLocale);
     const initLocale = () => {
         document.documentElement.lang = currentLocale.value;
@@ -667,7 +741,7 @@ export function useI18n(initialLocale: LocaleCode = 'en') {
         }
     };
 
-    const t = (path: string, params: Record<string, string | number> = {}): string => {
+    const t = (path: string, params: TranslationParams = {}): string => {
         const dict = translations[currentLocale.value] || translations['pt-BR'];
         const keys = path.split('.');
         let val: any = dict;

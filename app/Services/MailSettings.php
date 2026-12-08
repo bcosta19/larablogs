@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\Mail;
 
 class MailSettings
 {
-    public function configure(): void
+    public function configure(): bool
     {
         $settings = MailSetting::query()->first();
         if (! $settings) {
-            return;
+            return false;
         }
 
         config([
@@ -29,6 +29,8 @@ class MailSettings
             'mail.from.name' => 'Larablogs',
         ]);
         Mail::purge('larablogs_resend');
+
+        return true;
     }
 
     public function sendTest(string $recipient, string $locale): void

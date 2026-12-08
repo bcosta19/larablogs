@@ -5,7 +5,6 @@ set -euo pipefail
 BOLD='\033[1m'
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
-YELLOW='\033[0;33m'
 NC='\033[0m' # No Color
 
 step() {
@@ -15,15 +14,6 @@ step() {
 success() {
     echo -e "${GREEN}✓ $1${NC}"
 }
-
-SERVER_PID=""
-cleanup() {
-    if [[ -n "$SERVER_PID" ]]; then
-        echo -e "\n${YELLOW}Stopping background test server (PID $SERVER_PID)...${NC}"
-        kill "$SERVER_PID" 2>/dev/null || true
-    fi
-}
-trap cleanup EXIT
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$DIR"
@@ -67,7 +57,7 @@ success "All Pest tests passed"
 
 # 8. Frontend Browser Tests (Laravel Dusk)
 step "[8/8] Browser Tests: Laravel Dusk"
-bash bin/dusk
+LARABLOGS_DUSK_SKIP_BUILD=1 bash bin/dusk
 success "All Laravel Dusk browser tests passed"
 
 echo -e "\n${BOLD}${GREEN}========================================"

@@ -1,15 +1,32 @@
 <?php
 
+use App\Jobs\NotifyBlogPost;
 use App\Models\Blog;
 use App\Models\BlogPost;
 use App\Models\User;
 use App\Notifications\NewBlogPostNotification;
+use App\Services\FeedService;
+use App\Services\MailSettings;
+use App\Services\PublicArticleUrl;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create(['is_owner' => true]));
+    Http::preventStrayRequests();
+    $this->app->instance(PublicArticleUrl::class, new class extends PublicArticleUrl
+    {
+        public function resolve(string $url): array
+        {
+            if (parse_url($url, PHP_URL_HOST) === 'techblog.exemplo.com') {
+                return ['host' => 'techblog.exemplo.com', 'port' => 443, 'addresses' => ['192.0.2.10']];
+            }
+
+            return parent::resolve($url);
+        }
+    });
 });
 
 $sampleRss = <<<'XML'
@@ -64,7 +81,7 @@ test('can view home page with inertia', function () {
 
 test('can store blog discovering feed from html', function () use ($sampleHtml, $sampleRss) {
     Http::fake([
-        'https://techblog.exemplo.com' => Http::response($sampleHtml, 200, ['Content-Type' => 'text/html']),
+        'https://techblog.exemplo.com/' => Http::response($sampleHtml, 200, ['Content-Type' => 'text/html']),
         'https://techblog.exemplo.com/feed.xml' => Http::response($sampleRss, 200, ['Content-Type' => 'application/rss+xml']),
     ]);
 
@@ -94,7 +111,7 @@ test('can store blog discovering feed from html', function () use ($sampleHtml, 
     ]);
 });
 
-test('can check blog for new posts and sends notification', function () {
+test('repeated checks queue and deliver a new post only once', function () {
     Notification::fake();
 
     $blog = Blog::create([
@@ -103,6 +120,7 @@ test('can check blog for new posts and sends notification', function () {
         'feed_url' => 'https://techblog.exemplo.com/feed.xml',
         'notify_email' => 'leitor@exemplo.com',
         'is_active' => true,
+        'baselined_at' => now(),
     ]);
 
     // Já existe o post 1 arquivado
@@ -131,7 +149,7 @@ test('can check blog for new posts and sends notification', function () {
           <title>Segundo Artigo Fresquinho</title>
           <link>https://techblog.exemplo.com/posts/segundo</link>
           <guid>guid-67890</guid>
-          <pubDate>Mon, 26 Oct 2026 01:00:00 +0000</pubDate>
+          <pubDate>Mon, 26 Oct 2026 01:00:00 -0300</pubDate>
         </item>
       </channel>
     </rss>
@@ -150,7 +168,13 @@ test('can check blog for new posts and sends notification', function () {
         'blog_id' => $blog->id,
         'guid' => 'guid-67890',
         'title' => 'Segundo Artigo Fresquinho',
+        'published_at' => '2026-10-26 04:00:00',
     ]);
+
+    $this->post(route('blogs.check', $blog))->assertSessionHas('info');
+    expect(DB::table('jobs')->count())->toBe(1);
+    Notification::assertNothingSent();
+    $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertSuccessful();
 
     Notification::assertSentOnDemand(
         NewBlogPostNotification::class,
@@ -159,6 +183,7 @@ test('can check blog for new posts and sends notification', function () {
                    $notification->post->guid === 'guid-67890';
         }
     );
+    expect(BlogPost::where('guid', 'guid-67890')->firstOrFail()->notified_at)->not->toBeNull();
 });
 
 test('can toggle blog active status', function () {
@@ -226,4 +251,128 @@ test('artisan blogs:check command executes successfully', function () use ($samp
         'blog_id' => $blog->id,
         'guid' => 'guid-12345',
     ]);
+});
+
+test('a failed first check remains a baseline and an existing subscription is rejected', function () use ($sampleRss) {
+    $url = 'https://techblog.exemplo.com/feed.xml';
+    Http::fake([$url => Http::sequence()
+        ->push($sampleRss, 200, ['Content-Type' => 'application/rss+xml'])
+        ->pushStatus(503)
+        ->push($sampleRss)
+        ->push($sampleRss, 200, ['Content-Type' => 'application/rss+xml'])]);
+    $input = ['url' => $url, 'notify_email' => 'reader@example.com'];
+
+    $this->post(route('blogs.store'), $input)->assertSessionHas('success');
+    $blog = Blog::query()->sole();
+    expect($blog->baselined_at)->toBeNull();
+    $this->post(route('blogs.check', $blog))->assertSessionHas('success');
+    expect($blog->refresh()->baselined_at)->not->toBeNull()
+        ->and(DB::table('jobs')->count())->toBe(0);
+    $this->post(route('blogs.store'), [...$input, 'url' => 'HTTPS://techblog.exemplo.com:443/feed.xml#latest'])
+        ->assertSessionHasErrors(['url' => 'This feed is already subscribed for this email address.']);
+    expect(Blog::count())->toBe(1);
+});
+
+test('undelivered alerts are reported without marking the post notified', function () {
+    $blog = Blog::create([
+        'title' => 'Blog',
+        'url' => 'https://example.com',
+        'feed_url' => 'https://example.com/feed',
+        'notify_email' => 'reader@example.com',
+        'is_active' => true,
+    ]);
+    $post = $blog->posts()->create(['guid' => 'new', 'title' => 'New post', 'url' => 'https://example.com/post', 'published_at' => now()]);
+    $job = new NotifyBlogPost($post->id);
+    $settings = Mockery::mock(MailSettings::class);
+    $settings->shouldReceive('configure')->once()->andThrow(new RuntimeException('private provider response'));
+    $exception = null;
+    try {
+        $job->handle($settings);
+    } catch (RuntimeException $failure) {
+        $exception = $failure;
+    }
+    expect($exception?->getMessage())->toBe('Article notification could not be delivered.');
+    $job->failed($exception);
+    expect($post->refresh()->notified_at)->toBeNull();
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('blogs.0.failed_notifications_count', 1)
+        ->where('blogs.0.latest_post.notification_error', 'Article notification could not be delivered.'));
+    $blog->update(['is_active' => false]);
+    Notification::fake();
+    $job->handle($settings);
+    Notification::assertNothingSent();
+});
+
+test('the check command fails when a subscribed feed is unavailable', function () {
+    Blog::create([
+        'title' => 'Blog',
+        'url' => 'https://techblog.exemplo.com',
+        'feed_url' => 'https://techblog.exemplo.com/feed.xml',
+        'notify_email' => 'reader@example.com',
+        'is_active' => true,
+    ]);
+    Http::fake(['https://techblog.exemplo.com/feed.xml' => Http::response('', 503)]);
+    $this->artisan('blogs:check')->expectsOutputToContain('falhas: 1')->assertFailed();
+});
+
+test('discovers a relative feed against the redirected page URL', function () use ($sampleRss) {
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://techblog.exemplo.com/old' => Http::response('', 302, ['Location' => '/posts/index?lang=en']),
+        'https://techblog.exemplo.com/posts/index?lang=en' => Http::response('<link rel="alternate" type="application/rss+xml" href="rss.xml">'),
+        'https://techblog.exemplo.com/posts/rss.xml' => Http::response($sampleRss),
+    ]);
+    $this->post(route('blogs.store'), [
+        'url' => 'https://techblog.exemplo.com/old',
+        'notify_email' => 'reader@example.com',
+    ])->assertSessionHas('success');
+    expect(Blog::query()->sole()->feed_url)->toBe('https://techblog.exemplo.com/posts/rss.xml');
+});
+
+test('a scan started before baseline completion cannot queue an older article', function () use ($sampleRss) {
+    $url = 'https://techblog.exemplo.com/feed.xml';
+    $blog = Blog::create([
+        'title' => 'Blog',
+        'url' => 'https://techblog.exemplo.com',
+        'feed_url' => $url,
+        'notify_email' => 'reader@example.com',
+        'is_active' => true,
+    ]);
+    $running = $blog->fresh();
+    $checks = app(FeedService::class);
+    Http::fake([$url => Http::sequence()->push($sampleRss)->push(str_replace('guid-12345', 'older-guid', $sampleRss))]);
+
+    expect($checks->checkBlog($blog))->toBe(1)
+        ->and($checks->checkBlog($running))->toBe(0)
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and($blog->posts()->pluck('guid')->all())->toBe(['guid-12345']);
+});
+
+test('non-public feed URLs are rejected without making an HTTP request', function () {
+    Http::fake();
+    $this->post(route('blogs.store'), [
+        'url' => 'http://127.0.0.1/feed',
+        'notify_email' => 'reader@example.com',
+    ])->assertSessionHasErrors('url');
+    Http::assertNothingSent();
+    expect(Blog::count())->toBe(0);
+});
+
+test('seed subscriptions use the owner email and stay silent', function () use ($sampleRss) {
+    $this->app->instance(PublicArticleUrl::class, new class extends PublicArticleUrl
+    {
+        public function resolve(string $url): array
+        {
+            return ['host' => (string) parse_url($url, PHP_URL_HOST), 'port' => 443, 'addresses' => ['192.0.2.10']];
+        }
+    });
+    Http::fake(['*' => Http::response($sampleRss)]);
+
+    $this->seed();
+    $this->seed();
+
+    expect(Blog::count())->toBe(3)
+        ->and(Blog::query()->distinct()->pluck('notify_email')->all())->toBe([User::query()->sole()->email])
+        ->and(BlogPost::count())->toBe(3)
+        ->and(DB::table('jobs')->count())->toBe(0);
 });

@@ -12,9 +12,9 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create(['is_owner' => true]));
 });
 
-function readerBlog(string $title): Blog
+function readerBlog(string $title, string $url = 'https://example.com'): Blog
 {
-    return Blog::create(['title' => $title, 'url' => 'https://example.com', 'feed_url' => 'https://example.com/feed', 'notify_email' => 'reader@example.com', 'is_active' => true]);
+    return Blog::create(['title' => $title, 'url' => $url, 'feed_url' => $url.'/feed', 'notify_email' => 'reader@example.com', 'is_active' => true]);
 }
 
 function readerPost(Blog $blog, string $title, string $url = 'https://example.com/article'): BlogPost
@@ -26,7 +26,7 @@ test('blog page lists only its own posts newest first', function () {
     $blog = readerBlog('First blog');
     readerPost($blog, 'Older')->update(['published_at' => now()->subDay()]);
     readerPost($blog, 'Newest');
-    readerPost(readerBlog('Other blog'), 'Other article');
+    readerPost(readerBlog('Other blog', 'https://example.org'), 'Other article');
 
     $this->get('/blogs/'.$blog->id)->assertInertia(fn (Assert $page) => $page
         ->component('BlogPosts')->has('posts.data', 2)
@@ -41,11 +41,12 @@ test('reader extracts text without running or returning scripts and navigation',
 });
 
 test('reader fetches a public article and returns structured blocks', function () {
+    Http::preventStrayRequests();
     $this->app->instance(PublicArticleUrl::class, new class extends PublicArticleUrl
     {
-        protected function addresses(string $host): array
+        public function resolve(string $url): array
         {
-            return ['93.184.216.34'];
+            return ['host' => 'example.com', 'port' => 443, 'addresses' => ['192.0.2.10']];
         }
     });
     Http::fake(['example.com/article' => Http::response('<article><h2>Article section</h2><p>Readable content.</p></article>', 200, ['Content-Type' => 'text/html'])]);
@@ -56,10 +57,20 @@ test('reader fetches a public article and returns structured blocks', function (
 });
 
 test('reader blocks redirects into the private network', function () {
-    Http::fake(['https://93.184.216.34/article' => Http::response('', 302, ['Location' => 'http://127.0.0.1/admin'])]);
-    $post = readerPost(readerBlog('A blog'), 'Private redirect', 'https://93.184.216.34/article');
+    Http::preventStrayRequests();
+    $this->app->instance(PublicArticleUrl::class, new class extends PublicArticleUrl
+    {
+        public function resolve(string $url): array
+        {
+            return $url === 'https://example.com/article'
+                ? ['host' => 'example.com', 'port' => 443, 'addresses' => ['192.0.2.10']]
+                : parent::resolve($url);
+        }
+    });
+    Http::fake(['https://example.com/article' => Http::response('', 302, ['Location' => 'http://127.0.0.1/admin'])]);
+    $post = readerPost(readerBlog('A blog'), 'Private redirect', 'https://example.com/article');
     $this->get('/posts/'.$post->id.'/read')->assertInertia(fn (Assert $page) => $page->where('unavailable', true));
-    Http::assertSent(fn ($request) => $request->url() === 'https://93.184.216.34/article');
+    Http::assertSent(fn ($request) => $request->url() === 'https://example.com/article');
     Http::assertNotSent(fn ($request) => $request->url() === 'http://127.0.0.1/admin');
 });
 

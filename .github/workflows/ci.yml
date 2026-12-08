@@ -82,3 +82,5 @@ jobs:
 
       - name: Run isolated Browser Tests (Dusk)
         run: composer run dusk
+        env:
+          LARABLOGS_DUSK_SKIP_BUILD: '1'

@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Blog;
 use App\Models\BlogPost;
 use App\Models\MailSetting;
+use App\Services\FeedException;
 use App\Services\FeedService;
-use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,6 +21,7 @@ class BlogController extends Controller
     {
         $blogs = Blog::query()
             ->withCount('posts')
+            ->withCount(['posts as failed_notifications_count' => fn ($query) => $query->whereNotNull('notification_error')])
             ->with(['latestPost'])
             ->latest('id')
             ->get();
@@ -56,9 +57,9 @@ class BlogController extends Controller
             'notify_email' => ['required', 'email', 'max:255'],
             'title' => ['nullable', 'string', 'max:255'],
         ], [
-            'url.required' => 'Informe a URL do blog ou feed.',
-            'notify_email.required' => 'Informe o e-mail para receber as notificações.',
-            'notify_email.email' => 'Informe um endereço de e-mail válido.',
+            'url.required' => __('Enter the blog or feed URL.'),
+            'notify_email.required' => __('Enter an email address for notifications.'),
+            'notify_email.email' => __('Enter a valid email address.'),
         ]);
 
         $rawUrl = trim($validated['url']);
@@ -68,40 +69,33 @@ class BlogController extends Controller
 
         try {
             $discovered = $feedService->discoverFeed($rawUrl);
-        } catch (Exception $e) {
-            return back()->withErrors([
-                'url' => 'Erro ao identificar feed RSS/Atom: '.$e->getMessage(),
-            ])->withInput();
+        } catch (FeedException $e) {
+            return back()->withErrors(['url' => $e->getMessage()])->withInput();
         }
 
-        // Verifica se já existe esse feed cadastrado para o mesmo email
-        $existing = Blog::where('feed_url', $discovered['feed_url'])
-            ->where('notify_email', $validated['notify_email'])
-            ->first();
-
-        if ($existing) {
-            return back()->withErrors([
-                'url' => "Este feed ('{$discovered['feed_url']}') já está cadastrado para o e-mail {$validated['notify_email']}.",
-            ])->withInput();
-        }
-
-        $title = ! empty($validated['title']) ? trim($validated['title']) : ($discovered['title'] ?: parse_url($rawUrl, PHP_URL_HOST));
-
-        $blog = Blog::create([
-            'title' => $title,
-            'url' => $discovered['website_url'] ?: $rawUrl,
+        $title = ! empty($validated['title']) ? trim($validated['title']) : $discovered['title'];
+        $blog = Blog::query()->firstOrCreate([
             'feed_url' => $discovered['feed_url'],
             'notify_email' => $validated['notify_email'],
+        ], [
+            'title' => $title,
+            'url' => $discovered['website_url'] ?: $rawUrl,
             'is_active' => true,
+            'locale' => app()->getLocale(),
         ]);
+
+        if (! $blog->wasRecentlyCreated) {
+            return back()->withErrors([
+                'url' => __('This feed is already subscribed for this email address.'),
+            ])->withInput();
+        }
 
         // Faz uma sincronização inicial de baseline (sem notificar os posts históricos)
         try {
-            $baseline = $feedService->checkBlog($blog, notify: false);
-            $count = $baseline['new_posts_count'];
-            $msg = "Blog '{$blog->title}' adicionado com sucesso! Identificamos {$count} postagem(ns) existentes como ponto de partida.";
-        } catch (Exception) {
-            $msg = "Blog '{$blog->title}' adicionado com sucesso! O feed será sincronizado na primeira verificação.";
+            $count = $feedService->checkBlog($blog);
+            $msg = __('Added :blog. Archived posts: :count.', ['blog' => $blog->title, 'count' => $count]);
+        } catch (FeedException) {
+            $msg = __('Added :blog. Its first successful check will archive existing posts.', ['blog' => $blog->title]);
         }
 
         return redirect()->route('home')->with('success', $msg);
@@ -113,16 +107,15 @@ class BlogController extends Controller
     public function check(Blog $blog, FeedService $feedService): RedirectResponse
     {
         try {
-            $result = $feedService->checkBlog($blog, notify: true);
-            $newCount = $result['new_posts_count'];
+            $newCount = $feedService->checkBlog($blog);
 
             if ($newCount > 0) {
-                return back()->with('success', "✓ {$newCount} novo(s) artigo(s) encontrado(s) em '{$blog->title}'! O envio das notificações foi solicitado para {$blog->notify_email}.");
+                return back()->with('success', __('New posts found in :blog: :count.', ['blog' => $blog->title, 'count' => $newCount]));
             }
 
-            return back()->with('info', "Verificação concluída para '{$blog->title}'. O feed já está atualizado (nenhum post novo).");
-        } catch (Exception $e) {
-            return back()->with('error', "Falha ao verificar '{$blog->title}': ".$e->getMessage());
+            return back()->with('info', __('No new posts in :blog.', ['blog' => $blog->title]));
+        } catch (FeedException $e) {
+            return back()->with('error', __('Could not check :blog. :reason', ['blog' => $blog->title, 'reason' => $e->getMessage()]));
         }
     }
 
@@ -134,9 +127,9 @@ class BlogController extends Controller
         $blog->is_active = ! $blog->is_active;
         $blog->save();
 
-        $status = $blog->is_active ? 'ativado' : 'pausado';
+        $message = $blog->is_active ? __('Resumed :blog.', ['blog' => $blog->title]) : __('Paused :blog.', ['blog' => $blog->title]);
 
-        return back()->with('success', "Monitoramento de '{$blog->title}' foi {$status}.");
+        return back()->with('success', $message);
     }
 
     /**
@@ -147,6 +140,6 @@ class BlogController extends Controller
         $title = $blog->title;
         $blog->delete();
 
-        return back()->with('success', "Blog '{$title}' e seu histórico foram removidos.");
+        return back()->with('success', __('Removed :blog and its history.', ['blog' => $title]));
     }
 }

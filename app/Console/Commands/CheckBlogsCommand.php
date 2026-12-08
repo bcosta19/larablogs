@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Blog;
+use App\Services\FeedException;
 use App\Services\FeedService;
 use Exception;
 use Illuminate\Console\Command;
@@ -48,27 +49,29 @@ class CheckBlogsCommand extends Command
         $this->info("Iniciando verificação de {$blogs->count()} blog(s)...");
 
         $totalNew = 0;
+        $failed = 0;
 
         foreach ($blogs as $blog) {
-            $this->line("→ Verificando: {$blog->title} ({$blog->feed_url})...");
+            $this->line("→ Verificando blog #{$blog->id}...");
             try {
-                $result = $feedService->checkBlog($blog, notify: true);
-                $newCount = $result['new_posts_count'];
+                $newCount = $feedService->checkBlog($blog);
                 $totalNew += $newCount;
 
                 if ($newCount > 0) {
-                    $this->info("  ✓ {$newCount} novo(s) artigo(s) encontrado(s); envio solicitado para {$blog->notify_email}.");
+                    $this->info("  ✓ {$newCount} novo(s) artigo(s).");
                 } else {
                     $this->comment('  • Nenhum artigo novo. Feed em dia.');
                 }
             } catch (Exception $e) {
-                $this->error("  ✗ Erro: {$e->getMessage()}");
+                $failed++;
+                $reason = $e instanceof FeedException ? $e->getMessage() : $e::class;
+                $this->error("  ✗ Falha no blog #{$blog->id}: {$reason}");
             }
         }
 
         $this->newLine();
-        $this->info("Verificação concluída! Total de novos artigos detectados: {$totalNew}");
+        $this->info("Verificação concluída! Novos artigos: {$totalNew}; falhas: {$failed}.");
 
-        return self::SUCCESS;
+        return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

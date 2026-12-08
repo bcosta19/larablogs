@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import type { BlogItem, BlogPostItem, BlogStats, FlashMessages } from '@/types';
+import { useMailTestStatus } from '@/composables/useMailTestStatus';
 import { useI18n, type LocaleCode } from '@/i18n';
 import TerminalTheme from '@/components/themes/TerminalTheme.vue';
 import LinearTheme from '@/components/themes/LinearTheme.vue';
@@ -72,47 +73,17 @@ const saveMailSettings = () => {
 };
 
 const mailTestForm = useForm({ recipient: '', locale: currentLocale.value });
-const mailTestStatus = ref<'idle' | 'pending' | 'sent' | 'failed' | 'unknown'>('idle');
-let mailTestTimer: ReturnType<typeof setTimeout> | undefined;
-onUnmounted(() => clearTimeout(mailTestTimer));
+const mailTest = useMailTestStatus();
+const mailTestStatus = mailTest.status;
 const sendMailTest = () => {
-    clearTimeout(mailTestTimer);
-    mailTestStatus.value = 'pending';
+    mailTest.begin();
     mailTestForm.locale = currentLocale.value;
     mailTestForm.post('/settings/mail/test', {
         errorBag: 'mailTest',
         preserveScroll: true,
-        onError: () => {
-            mailTestStatus.value = 'idle';
-        },
+        onError: mailTest.cancel,
         onSuccess: (response) => {
-            const id = (response.props.flash as { mail_test_id?: string }).mail_test_id;
-            if (!id) {
-                mailTestStatus.value = 'unknown';
-                return;
-            }
-            const started = Date.now();
-            const poll = async () => {
-                try {
-                    const result = await fetch(`/settings/mail/test/${encodeURIComponent(id)}`, {
-                        headers: { Accept: 'application/json' },
-                    });
-                    if (!result.ok) throw new Error('Status unavailable');
-                    const data = await result.json();
-                    if (data.status === 'sent' || data.status === 'failed') {
-                        mailTestStatus.value = data.status;
-                        return;
-                    }
-                    if (Date.now() - started >= 60000) {
-                        mailTestStatus.value = 'unknown';
-                        return;
-                    }
-                    mailTestTimer = setTimeout(poll, 2000);
-                } catch {
-                    mailTestStatus.value = 'unknown';
-                }
-            };
-            void poll();
+            mailTest.track((response.props.flash as { mail_test_id?: string }).mail_test_id);
         },
     });
 };

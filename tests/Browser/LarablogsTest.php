@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 
 test('homepage loads correctly with editorial title and elements', function () {
@@ -121,6 +123,28 @@ test('local user can configure email without exposing the key again', function (
             ->click('@mail-menu')
             ->assertInputValue('#mail-from', 'reader@example.com')
             ->assertInputValue('#mail-key', '');
+    });
+});
+
+test('a queued test email is followed again after a reload until it finishes', function () {
+    $id = (string) Str::uuid();
+    DB::table('mail_test_results')->insert(['id' => $id, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->browse(function (Browser $browser) use ($id) {
+        $browser->visit('/')
+            ->waitFor('@design-menu')
+            ->select('@locale-select', 'en')
+            ->script("localStorage.setItem('larablogs_mail_test', JSON.stringify({ id: '{$id}', started: Date.now() }))");
+        $browser->refresh()
+            ->waitFor('@design-menu')
+            ->click('@design-menu')
+            ->click('@mail-menu')
+            ->waitForText('Sending...');
+
+        DB::table('mail_test_results')->where('id', $id)->update(['status' => 'sent']);
+
+        $browser->waitForText('Email sent.')
+            ->assertScript("localStorage.getItem('larablogs_mail_test')", null);
     });
 });
 

@@ -53,7 +53,8 @@ if (typeof window !== 'undefined') initLocale();
 
 const form = useForm({
     url: '',
-    notify_email: '',
+    // Alerts go to the owner by default; the field stays editable for another inbox.
+    notify_email: page.props.auth.user.email,
     title: '',
 });
 
@@ -170,9 +171,6 @@ const submitBlog = () => {
 const prefill = (title: string, url: string) => {
     form.title = title;
     form.url = url;
-    if (!form.notify_email) {
-        form.notify_email = 'reader@example.com';
-    }
 };
 
 const checkNow = (blogId: number) => {

@@ -69,14 +69,16 @@ test('can switch between publications and recent articles tabs', function () {
     });
 });
 
-test('quick suggestion buttons prefill the form', function () {
+test('the recipient defaults to the owner email and suggestions keep it', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/')
-            ->waitForText('Larablogs')
+            ->waitFor('@input-email')
+            ->assertInputValue('@input-email', 'browser@example.com')
+            ->type('@input-email', 'alerts@example.com')
             ->click('@suggest-laravel-news')
-            ->pause(200)
             ->assertInputValue('@input-url', 'https://laravel-news.com')
-            ->assertInputValue('@input-email', 'reader@example.com');
+            ->assertInputValue('@input-title', 'Laravel News')
+            ->assertInputValue('@input-email', 'alerts@example.com');
     });
 });
 

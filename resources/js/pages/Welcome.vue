@@ -95,8 +95,16 @@ const activeTab = ref<'blogs' | 'posts'>('blogs');
 
 // Modo Escuro (Padrão: escuro)
 const isDark = ref(true);
+// Remote favicons reveal the subscribed domains to Google, so they are opt-in.
+const remoteIcons = ref(false);
+const setRemoteIcons = (event: Event) => {
+    remoteIcons.value = (event.target as HTMLInputElement).checked;
+    if (remoteIcons.value) localStorage.setItem('larablogs_remote_icons', '1');
+    else localStorage.removeItem('larablogs_remote_icons');
+};
 
 onMounted(() => {
+    remoteIcons.value = localStorage.getItem('larablogs_remote_icons') === '1';
     const saved = localStorage.getItem('larablogs_theme');
     if (saved && Object.hasOwn(themes, saved)) {
         selectedTheme.value = saved as ThemeKey;
@@ -196,7 +204,7 @@ const getDomain = (url: string): string => {
 
 const getFaviconUrl = (url: string): string => {
     const domain = getDomain(url);
-    return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
 };
 
 const handleImgError = (event: Event) => {
@@ -336,6 +344,21 @@ const handleImgError = (event: Event) => {
                                         <option value="neobrutalism">Neo-Brutalism</option>
                                         <option value="bento">Apple Bento</option>
                                     </select>
+                                    <label
+                                        v-if="selectedTheme === 'editorial'"
+                                        class="theme-option"
+                                    >
+                                        <input
+                                            dusk="remote-icons"
+                                            type="checkbox"
+                                            :checked="remoteIcons"
+                                            @change="setRemoteIcons"
+                                        />
+                                        <span>{{ t('theme.remote_icons') }}</span>
+                                    </label>
+                                    <small v-if="selectedTheme === 'editorial'">{{
+                                        t('theme.remote_icons_help')
+                                    }}</small>
                                 </div>
                             </details>
                             <details v-if="mailSettingsAvailable" class="theme-submenu">
@@ -685,10 +708,12 @@ const handleImgError = (event: Event) => {
                                     {{ blog.title ? blog.title.charAt(0).toUpperCase() : 'B' }}
                                 </span>
                                 <img
+                                    v-if="remoteIcons"
                                     :src="getFaviconUrl(blog.url)"
                                     :alt="blog.title"
                                     class="absolute inset-0 w-full h-full object-contain p-1.5 rounded-lg"
                                     loading="lazy"
+                                    referrerpolicy="no-referrer"
                                     @error="handleImgError"
                                 />
                             </div>
@@ -832,10 +857,12 @@ const handleImgError = (event: Event) => {
                                 {{ post.blog.title.charAt(0).toUpperCase() }}
                             </span>
                             <img
+                                v-if="remoteIcons"
                                 :src="getFaviconUrl(post.blog.url)"
                                 :alt="post.blog.title"
                                 class="absolute inset-0 w-full h-full object-contain p-0.5 rounded"
                                 loading="lazy"
+                                referrerpolicy="no-referrer"
                                 @error="handleImgError"
                             />
                         </div>
@@ -971,7 +998,7 @@ const handleImgError = (event: Event) => {
     padding: 0.6rem 0.35rem 0.35rem;
 }
 .theme-picker select,
-.theme-picker input,
+.theme-picker input:not([type='checkbox']),
 .theme-picker button {
     border: 1px solid #d5cec2;
     border-radius: 999px;
@@ -980,7 +1007,7 @@ const handleImgError = (event: Event) => {
     padding: 0.35rem 0.7rem;
 }
 .is-dark .theme-picker select,
-.is-dark .theme-picker input,
+.is-dark .theme-picker input:not([type='checkbox']),
 .is-dark .theme-picker button {
     border-color: #38342e;
     background: #1c1a18;
@@ -988,6 +1015,16 @@ const handleImgError = (event: Event) => {
 }
 .theme-picker button {
     cursor: pointer;
+}
+.theme-picker .theme-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+.theme-picker small {
+    font-size: 0.75rem;
+    opacity: 0.75;
 }
 .theme-picker :focus-visible {
     outline: 3px solid #d99c26;

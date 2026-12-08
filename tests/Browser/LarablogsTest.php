@@ -103,6 +103,18 @@ test('theme selection applies immediately and survives a reload', function () {
     });
 });
 
+test('site icons are not requested from Google unless enabled', function () {
+    $this->browse(function (Browser $browser) {
+        $browser->visit('/')->script("localStorage.removeItem('larablogs_remote_icons'); localStorage.removeItem('larablogs_theme')");
+        $browser->refresh()
+            ->waitForText('Reader fixture')
+            ->assertMissing('img[src^="https://www.google.com/"]')
+            ->click('@design-menu')
+            ->click('@design-submenu')
+            ->assertNotChecked('@remote-icons');
+    });
+});
+
 test('local user can configure email without exposing the key again', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/')

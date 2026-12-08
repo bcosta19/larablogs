@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import MailSettingsMenu from '@/components/MailSettingsMenu.vue';
 import { dashboardThemes, isThemeKey, type ThemeKey } from '@/components/themes';
 import { useBlogActions } from '@/composables/useBlogActions';
@@ -47,13 +47,15 @@ const selectTheme = (event: Event) => {
 
 const remoteIcons = useRemoteIcons();
 
-// Dark mode is the default.
+// Dark mode is the default for themes that follow the owner's choice; the others keep their palette.
 const isDark = ref(true);
-const applyTheme = () => document.documentElement.classList.toggle('dark', isDark.value);
+const fixedMode = computed(() => dashboardThemes[selectedTheme.value].mode);
+const showsDark = computed(() => (fixedMode.value ? fixedMode.value === 'dark' : isDark.value));
+const applyTheme = () => document.documentElement.classList.toggle('dark', showsDark.value);
+watch(showsDark, applyTheme);
 const toggleTheme = () => {
     isDark.value = !isDark.value;
     localStorage.setItem('larablogs_theme_mode', isDark.value ? 'dark' : 'light');
-    applyTheme();
 };
 
 onMounted(() => {
@@ -96,7 +98,7 @@ const { busy, checkNow, toggle, remove } = useBlogActions((blog) =>
 <template>
     <Head :title="t('header.title') + ' - ' + t('header.badge')" />
 
-    <nav :class="{ 'is-dark': isDark }" class="theme-nav" :aria-label="t('theme.choose')">
+    <nav :class="{ 'is-dark': showsDark }" class="theme-nav" :aria-label="t('theme.choose')">
         <div class="max-w-4xl mx-auto">
             <!-- Barra de Ferramentas Superior: Idioma e Tema -->
             <div class="flex flex-wrap items-center justify-between gap-3 font-sans text-xs">
@@ -141,6 +143,7 @@ const { busy, checkNow, toggle, remove } = useBlogActions((blog) =>
                 <div class="nav-actions">
                     <!-- Botão Alternador de Tema Claro / Escuro -->
                     <button
+                        v-if="!fixedMode"
                         dusk="theme-toggle"
                         type="button"
                         class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#D5CEC2] dark:border-[#38342E] bg-white dark:bg-[#1C1A18] hover:bg-[#FAF8F5] dark:hover:bg-[#25221E] text-xs text-[#544E46] dark:text-[#B5ADA3] transition shadow-2xs"

@@ -1,25 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { injectI18n } from '@/i18n';
 import type { DashboardThemeEmits, DashboardThemeProps } from '@/types';
 
 defineProps<DashboardThemeProps>();
 const emit = defineEmits<DashboardThemeEmits>();
 
+// Command-style labels stay as they are; sentences follow the selected language.
+const { t, formatRelative } = injectI18n();
 const activeTab = ref<'blogs' | 'posts'>('blogs');
-
-const formatRelative = (dateStr: string | null): string => {
-    if (!dateStr) return 'never';
-    try {
-        const d = new Date(dateStr);
-        const diff = Math.floor((Date.now() - d.getTime()) / 1000);
-        if (diff < 60) return `${diff}s ago`;
-        if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-        if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-        return d.toISOString().slice(0, 10);
-    } catch {
-        return dateStr;
-    }
-};
 </script>
 
 <template>
@@ -55,7 +44,7 @@ const formatRelative = (dateStr: string | null): string => {
                             <span class="text-xs text-[#64748B]">--watch-feeds --emit-smtp</span>
                         </div>
                         <p class="text-xs text-[#64748B] mt-1">
-                            Autonomous RSS/Atom crawler and mail dispatcher.
+                            {{ t('header.subtitle') }}
                         </p>
                     </div>
 
@@ -225,9 +214,9 @@ const formatRelative = (dateStr: string | null): string => {
             <div v-if="activeTab === 'blogs'" class="space-y-3">
                 <div
                     v-if="blogs.length === 0"
-                    class="border border-dashed border-[#1E293B] p-8 text-center text-xs text-[#64748B] rounded"
+                    class="border border-dashed border-[#1E293B] p-8 text-center text-xs text-[#64748B] rounded uppercase"
                 >
-                    NO TARGETS CONFIGURED. INSERT URL ABOVE.
+                    {{ t('blogs.empty') }}
                 </div>
 
                 <div

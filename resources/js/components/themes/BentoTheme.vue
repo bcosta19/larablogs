@@ -1,36 +1,11 @@
 <script setup lang="ts">
+import { injectI18n } from '@/i18n';
 import type { DashboardThemeEmits, DashboardThemeProps } from '@/types';
 
 defineProps<DashboardThemeProps>();
 const emit = defineEmits<DashboardThemeEmits>();
 
-const formatRelative = (dateStr: string | null): string => {
-    if (!dateStr) return 'Nunca';
-    try {
-        const d = new Date(dateStr);
-        const diff = Math.floor((Date.now() - d.getTime()) / 1000);
-        if (diff < 60) return 'Agora';
-        if (diff < 3600) return `${Math.floor(diff / 60)} min`;
-        if (diff < 86400) return `${Math.floor(diff / 3600)} h`;
-        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
-    } catch {
-        return dateStr;
-    }
-};
-
-const formatDate = (dateStr: string | null): string => {
-    if (!dateStr) return '';
-    try {
-        return new Date(dateStr).toLocaleDateString('pt-BR', {
-            day: '2-digit',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    } catch {
-        return dateStr;
-    }
-};
+const { t, formatDate, formatRelative } = injectI18n();
 </script>
 
 <template>
@@ -55,7 +30,7 @@ const formatDate = (dateStr: string | null): string => {
                     <div>
                         <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Larablogs</h1>
                         <p class="text-xs text-[#86868B]">
-                            Monitoramento pessoal de feeds RSS &bull; macOS Style
+                            {{ t('header.subtitle') }}
                         </p>
                     </div>
                 </div>
@@ -64,13 +39,13 @@ const formatDate = (dateStr: string | null): string => {
                     <div
                         class="bg-[#F5F5F7] px-4 py-2 rounded-2xl text-xs font-semibold text-[#1D1D1F]"
                     >
-                        <span class="text-[#86868B]">Ativos: </span>
+                        <span class="text-[#86868B]">{{ t('stats.active') }}: </span>
                         <span>{{ stats.active_blogs }} / {{ stats.total_blogs }}</span>
                     </div>
                     <div
                         class="bg-[#F5F5F7] px-4 py-2 rounded-2xl text-xs font-semibold text-[#1D1D1F]"
                     >
-                        <span class="text-[#86868B]">Artigos: </span>
+                        <span class="text-[#86868B]">{{ t('stats.articles') }}: </span>
                         <span>{{ stats.total_posts }}</span>
                     </div>
                 </div>
@@ -108,14 +83,13 @@ const formatDate = (dateStr: string | null): string => {
                     <div>
                         <span
                             class="text-[11px] font-bold uppercase tracking-wider text-[#0071E3] block mb-1"
-                            >Novo Rastreamento</span
+                            >{{ t('form.new') }}</span
                         >
                         <h2 class="text-2xl font-bold tracking-tight text-[#1D1D1F] mb-1">
-                            Adicione uma fonte
+                            {{ t('form.title') }}
                         </h2>
                         <p class="text-xs text-[#86868B] mb-6">
-                            Cole a URL do blog para receber avisos imediatos por e-mail a cada nova
-                            postagem.
+                            {{ t('form.subtitle') }}
                         </p>
 
                         <form class="space-y-4" @submit.prevent="emit('submit')">
@@ -124,7 +98,8 @@ const formatDate = (dateStr: string | null): string => {
                                     <input
                                         :value="form.url"
                                         type="text"
-                                        placeholder="URL do blog ou feed RSS"
+                                        :placeholder="t('form.url_placeholder')"
+                                        :aria-label="t('form.url_label')"
                                         class="w-full bg-[#F5F5F7] border border-transparent focus:border-[#0071E3] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#1D1D1F] outline-none transition"
                                         @input="
                                             emit(
@@ -147,7 +122,8 @@ const formatDate = (dateStr: string | null): string => {
                                         <input
                                             :value="form.notify_email"
                                             type="email"
-                                            placeholder="Seu e-mail"
+                                            :placeholder="t('form.email_placeholder')"
+                                            :aria-label="t('form.email_label')"
                                             class="w-full bg-[#F5F5F7] border border-transparent focus:border-[#0071E3] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#1D1D1F] outline-none transition"
                                             @input="
                                                 emit(
@@ -168,7 +144,7 @@ const formatDate = (dateStr: string | null): string => {
                                         <input
                                             :value="form.title"
                                             type="text"
-                                            placeholder="Título (opcional)"
+                                            :placeholder="t('form.title_label')"
                                             class="w-full bg-[#F5F5F7] border border-transparent focus:border-[#0071E3] focus:bg-white rounded-2xl px-4 py-3 text-sm text-[#1D1D1F] outline-none transition"
                                             @input="
                                                 emit(
@@ -186,7 +162,7 @@ const formatDate = (dateStr: string | null): string => {
                                 class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                             >
                                 <div class="flex items-center gap-1.5 text-xs text-[#86868B]">
-                                    <span>Exemplos:</span>
+                                    <span>{{ t('form.suggestions') }}</span>
                                     <button
                                         type="button"
                                         class="px-2.5 py-1 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] transition"
@@ -216,7 +192,7 @@ const formatDate = (dateStr: string | null): string => {
                                     :disabled="form.processing"
                                     class="px-6 py-3 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white font-semibold text-xs tracking-wide transition shadow-sm disabled:opacity-50"
                                 >
-                                    {{ form.processing ? 'Descobrindo...' : 'Monitorar Blog' }}
+                                    {{ form.processing ? t('form.submitting') : t('form.submit') }}
                                 </button>
                             </div>
                         </form>
@@ -229,19 +205,20 @@ const formatDate = (dateStr: string | null): string => {
                 >
                     <div>
                         <div class="flex items-center justify-between mb-4">
-                            <span class="text-xs font-bold uppercase tracking-wider text-[#86868B]"
-                                >Últimos Artigos</span
+                            <span
+                                class="text-xs font-bold uppercase tracking-wider text-[#86868B]"
+                                >{{ t('tabs.posts') }}</span
                             >
-                            <span class="text-xs font-semibold text-[#0071E3]"
-                                >{{ recentPosts.length }} detectados</span
-                            >
+                            <span class="text-xs font-semibold text-[#0071E3]">{{
+                                t('posts.count', { count: recentPosts.length })
+                            }}</span>
                         </div>
 
                         <div
                             v-if="recentPosts.length === 0"
                             class="text-center py-12 text-xs text-[#86868B]"
                         >
-                            Nenhum artigo detectado ainda.
+                            {{ t('posts.empty') }}
                         </div>
 
                         <div v-else class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
@@ -281,7 +258,7 @@ const formatDate = (dateStr: string | null): string => {
             <section class="space-y-4">
                 <div class="flex items-center justify-between">
                     <h3 class="text-lg font-bold text-[#1D1D1F]">
-                        Seus Blogs Monitorados ({{ blogs.length }})
+                        {{ t('tabs.blogs') }} ({{ blogs.length }})
                     </h3>
                 </div>
 
@@ -289,7 +266,7 @@ const formatDate = (dateStr: string | null): string => {
                     v-if="blogs.length === 0"
                     class="bg-white rounded-3xl p-12 text-center text-sm text-[#86868B] border border-black/5"
                 >
-                    Nenhum blog cadastrado no momento. Cadastre um link acima para iniciar.
+                    {{ t('blogs.empty') }}
                 </div>
 
                 <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -319,7 +296,7 @@ const formatDate = (dateStr: string | null): string => {
                                             : 'bg-slate-100 text-slate-500'
                                     "
                                 >
-                                    {{ blog.is_active ? 'Ativo' : 'Pausado' }}
+                                    {{ blog.is_active ? t('blogs.active') : t('blogs.paused') }}
                                 </span>
                             </div>
 
@@ -329,7 +306,7 @@ const formatDate = (dateStr: string | null): string => {
                             >
                                 <span
                                     class="text-[10px] text-[#86868B] uppercase font-bold tracking-wider block"
-                                    >Mais recente:</span
+                                    >{{ t('blogs.latest_article') }}</span
                                 >
                                 <a
                                     :href="`/posts/${blog.latest_post.id}/read`"
@@ -344,7 +321,7 @@ const formatDate = (dateStr: string | null): string => {
                             class="mt-5 pt-4 border-t border-black/5 flex items-center justify-between text-xs"
                         >
                             <span class="text-[11px] text-[#86868B]">
-                                Checado {{ formatRelative(blog.last_checked_at) }}
+                                {{ t('blogs.checked') }} {{ formatRelative(blog.last_checked_at) }}
                             </span>
 
                             <div class="flex items-center gap-2">
@@ -353,21 +330,25 @@ const formatDate = (dateStr: string | null): string => {
                                     class="px-3 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] font-semibold text-xs text-[#1D1D1F] transition"
                                     @click="emit('checkNow', blog.id)"
                                 >
-                                    {{ busy.checking === blog.id ? '...' : 'Verificar' }}
+                                    {{ busy.checking === blog.id ? '...' : t('blogs.btn_check') }}
                                 </button>
                                 <button
                                     :disabled="busy.toggling === blog.id"
                                     class="text-xs text-[#86868B] hover:text-[#1D1D1F] transition"
                                     @click="emit('toggle', blog.id)"
                                 >
-                                    {{ blog.is_active ? 'Pausar' : 'Ativar' }}
+                                    {{
+                                        blog.is_active
+                                            ? t('blogs.btn_pause')
+                                            : t('blogs.btn_resume')
+                                    }}
                                 </button>
                                 <button
                                     :disabled="busy.deleting === blog.id"
                                     class="text-xs text-rose-500 hover:text-rose-700 transition"
                                     @click="emit('delete', blog)"
                                 >
-                                    Excluir
+                                    {{ t('blogs.btn_remove') }}
                                 </button>
                             </div>
                         </div>

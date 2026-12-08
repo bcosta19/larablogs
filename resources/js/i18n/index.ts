@@ -94,6 +94,10 @@ export const translations = {
             remote_icons_help:
                 'Busca os ícones no Google, que passa a ver os domínios dos seus blogs.',
         },
+        stats: {
+            active: 'Ativos',
+            articles: 'Artigos',
+        },
         form: {
             title: 'Inscrever nova publicação',
             subtitle:
@@ -107,6 +111,7 @@ export const translations = {
             suggestions: 'Sugestões:',
             submit: 'Adicionar ao Registro',
             submitting: 'Consultando Feed...',
+            new: 'Novo monitoramento',
         },
         tabs: {
             blogs: 'Publicações Cadastradas',
@@ -134,6 +139,8 @@ export const translations = {
             empty: 'Nenhum artigo arquivado ainda.',
             notified: 'Notificado',
             read_more: 'Ler artigo →',
+            open: 'Abrir',
+            count: '{count} detectado(s)',
         },
         time: {
             never: 'Nunca verificado',
@@ -224,6 +231,10 @@ export const translations = {
             remote_icons_help:
                 'Fetches icons from Google, which then sees the domains of your blogs.',
         },
+        stats: {
+            active: 'Active',
+            articles: 'Articles',
+        },
         form: {
             title: 'Subscribe a new publication',
             subtitle:
@@ -237,6 +248,7 @@ export const translations = {
             suggestions: 'Suggestions:',
             submit: 'Add to Registry',
             submitting: 'Checking Feed...',
+            new: 'New subscription',
         },
         tabs: {
             blogs: 'Registered Publications',
@@ -264,6 +276,8 @@ export const translations = {
             empty: 'No articles archived yet.',
             notified: 'Notified',
             read_more: 'Read article →',
+            open: 'Open',
+            count: '{count} detected',
         },
         time: {
             never: 'Never checked',
@@ -353,6 +367,10 @@ export const translations = {
             remote_icons_help:
                 'Obtiene los iconos de Google, que entonces ve los dominios de tus blogs.',
         },
+        stats: {
+            active: 'Activos',
+            articles: 'Artículos',
+        },
         form: {
             title: 'Inscribir nueva publicación',
             subtitle:
@@ -366,6 +384,7 @@ export const translations = {
             suggestions: 'Sugerencias:',
             submit: 'Agregar al Registro',
             submitting: 'Consultando Feed...',
+            new: 'Nueva suscripción',
         },
         tabs: {
             blogs: 'Publicaciones Inscritas',
@@ -393,6 +412,8 @@ export const translations = {
             empty: 'Ningún artículo archivado todavía.',
             notified: 'Notificado',
             read_more: 'Leer artículo →',
+            open: 'Abrir',
+            count: '{count} detectado(s)',
         },
         time: {
             never: 'Nunca verificado',
@@ -483,6 +504,10 @@ export const translations = {
             remote_icons_help:
                 'Récupère les icônes auprès de Google, qui voit alors les domaines de vos blogs.',
         },
+        stats: {
+            active: 'Actifs',
+            articles: 'Articles',
+        },
         form: {
             title: 'Abonner une nouvelle publication',
             subtitle:
@@ -496,6 +521,7 @@ export const translations = {
             suggestions: 'Suggestions :',
             submit: 'Ajouter au Registre',
             submitting: 'Vérification du flux...',
+            new: 'Nouvel abonnement',
         },
         tabs: {
             blogs: 'Publications Inscrites',
@@ -523,6 +549,8 @@ export const translations = {
             empty: 'Aucun article archivé pour le moment.',
             notified: 'Notifié',
             read_more: "Lire l'article →",
+            open: 'Ouvrir',
+            count: '{count} détecté(s)',
         },
         time: {
             never: 'Jamais vérifié',
@@ -613,6 +641,10 @@ export const translations = {
             remote_icons_help:
                 'Lädt die Symbole von Google, das dann die Domains Ihrer Blogs sieht.',
         },
+        stats: {
+            active: 'Aktiv',
+            articles: 'Artikel',
+        },
         form: {
             title: 'Neue Publikation abonnieren',
             subtitle: 'Geben Sie die Blog- oder RSS-Feed-URL ein, um neue Artikel zu überwachen.',
@@ -625,6 +657,7 @@ export const translations = {
             suggestions: 'Vorschläge:',
             submit: 'Zum Register hinzufügen',
             submitting: 'Prüfe Feed...',
+            new: 'Neues Abo',
         },
         tabs: {
             blogs: 'Registrierte Publikationen',
@@ -652,6 +685,8 @@ export const translations = {
             empty: 'Noch keine Artikel archiviert.',
             notified: 'Benachrichtigt',
             read_more: 'Artikel lesen →',
+            open: 'Öffnen',
+            count: '{count} erkannt',
         },
         time: {
             never: 'Noch nie geprüft',

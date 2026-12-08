@@ -8,14 +8,16 @@ import TerminalTheme from './TerminalTheme.vue';
 export interface DashboardTheme {
     label: string;
     component: Component;
+    /** Palette the theme always uses; null when it follows the owner's light/dark choice. */
+    mode: 'light' | 'dark' | null;
 }
 
 export const dashboardThemes = {
-    editorial: { label: 'Editorial', component: EditorialTheme },
-    linear: { label: 'Linear / Raycast', component: LinearTheme },
-    terminal: { label: 'Hacker TUI', component: TerminalTheme },
-    neobrutalism: { label: 'Neo-Brutalism', component: NeoBrutalismTheme },
-    bento: { label: 'Apple Bento', component: BentoTheme },
+    editorial: { label: 'Editorial', component: EditorialTheme, mode: null },
+    linear: { label: 'Linear / Raycast', component: LinearTheme, mode: 'dark' },
+    terminal: { label: 'Hacker TUI', component: TerminalTheme, mode: 'dark' },
+    neobrutalism: { label: 'Neo-Brutalism', component: NeoBrutalismTheme, mode: 'light' },
+    bento: { label: 'Apple Bento', component: BentoTheme, mode: 'light' },
 } satisfies Record<string, DashboardTheme>;
 
 export type ThemeKey = keyof typeof dashboardThemes;

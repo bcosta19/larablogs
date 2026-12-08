@@ -57,6 +57,22 @@ test('can switch languages dynamically in the interface', function () {
     });
 });
 
+test('alternate themes follow the language and keep their own palette', function () {
+    $this->browse(function (Browser $browser) {
+        $browser->visit('/')->script("localStorage.setItem('larablogs_theme', 'bento')");
+        $browser->refresh()
+            ->waitFor('@locale-select')
+            ->select('@locale-select', 'en')
+            ->waitForText('Subscribe a new publication')
+            ->assertSee('Registered Publications')
+            ->assertMissing('@theme-toggle')
+            ->assertScript("document.documentElement.classList.contains('dark')", false)
+            ->select('@locale-select', 'de')
+            ->waitForText('Neue Publikation abonnieren')
+            ->script("localStorage.removeItem('larablogs_theme')");
+    });
+});
+
 test('can switch between publications and recent articles tabs', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/')

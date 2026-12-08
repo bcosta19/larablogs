@@ -6,6 +6,7 @@ use App\Models\BlogPost;
 use App\Models\User;
 use App\Notifications\NewBlogPostNotification;
 use App\Services\MailSettings;
+use App\Services\PublicArticleUrl;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -13,6 +14,17 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create(['is_owner' => true]));
+    $this->app->instance(PublicArticleUrl::class, new class extends PublicArticleUrl
+    {
+        public function resolve(string $url): array
+        {
+            if (parse_url($url, PHP_URL_HOST) === 'techblog.exemplo.com') {
+                return ['host' => 'techblog.exemplo.com', 'port' => 443, 'addresses' => ['192.0.2.10']];
+            }
+
+            return parent::resolve($url);
+        }
+    });
 });
 
 $sampleRss = <<<'XML'
@@ -135,7 +147,7 @@ test('repeated checks queue and deliver a new post only once', function () {
           <title>Segundo Artigo Fresquinho</title>
           <link>https://techblog.exemplo.com/posts/segundo</link>
           <guid>guid-67890</guid>
-          <pubDate>Mon, 26 Oct 2026 01:00:00 +0000</pubDate>
+          <pubDate>Mon, 26 Oct 2026 01:00:00 -0300</pubDate>
         </item>
       </channel>
     </rss>
@@ -154,6 +166,7 @@ test('repeated checks queue and deliver a new post only once', function () {
         'blog_id' => $blog->id,
         'guid' => 'guid-67890',
         'title' => 'Segundo Artigo Fresquinho',
+        'published_at' => '2026-10-26 04:00:00',
     ]);
 
     $this->post(route('blogs.check', $blog))->assertSessionHas('info');
@@ -297,4 +310,18 @@ test('the check command fails when a subscribed feed is unavailable', function (
     ]);
     Http::fake(['https://techblog.exemplo.com/feed.xml' => Http::response('', 503)]);
     $this->artisan('blogs:check')->expectsOutputToContain('falhas: 1')->assertFailed();
+});
+
+test('discovers a relative feed against the redirected page URL', function () use ($sampleRss) {
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://techblog.exemplo.com/old' => Http::response('', 302, ['Location' => '/posts/index?lang=en']),
+        'https://techblog.exemplo.com/posts/index?lang=en' => Http::response('<link rel="alternate" type="application/rss+xml" href="rss.xml">'),
+        'https://techblog.exemplo.com/posts/rss.xml' => Http::response($sampleRss),
+    ]);
+    $this->post(route('blogs.store'), [
+        'url' => 'https://techblog.exemplo.com/old',
+        'notify_email' => 'reader@example.com',
+    ])->assertSessionHas('success');
+    expect(Blog::query()->sole()->feed_url)->toBe('https://techblog.exemplo.com/posts/rss.xml');
 });

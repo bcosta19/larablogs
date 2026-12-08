@@ -5,318 +5,125 @@ namespace App\Services;
 use App\Jobs\NotifyBlogPost;
 use App\Models\Blog;
 use App\Models\BlogPost;
-use Carbon\Carbon;
+use DOMDocument;
 use Exception;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\Response;
+use InvalidArgumentException;
+use RuntimeException;
 
 class FeedService
 {
-    protected string $userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Larablogs/1.0';
+    private const ACCEPT = 'application/rss+xml,application/atom+xml,application/xml,text/html,application/xhtml+xml';
 
-    /**
-     * Tenta descobrir a URL do feed e o título do blog a partir de uma URL informada.
-     *
-     * @return array{title: string, feed_url: string, website_url: string}
-     */
+    private const MAX_BYTES = 4 * 1024 * 1024;
+
+    public function __construct(private PublicHttp $http, private FeedParser $parser) {}
+
+    /** @return array{title: string, feed_url: string, website_url: string} */
     public function discoverFeed(string $url): array
     {
-        $url = trim($url);
-        if (! preg_match('~^https?://~i', $url)) {
-            $url = 'https://'.$url;
+        $deadline = PublicHttp::now() + 20;
+        $page = $this->download($url, $deadline);
+        $url = $page['url'];
+        $body = $page['response']->body();
+        $type = strtolower($page['response']->header('Content-Type'));
+        $fallback = (string) parse_url($url, PHP_URL_HOST);
+        if (! str_contains($type, 'xhtml') && (preg_match('~(?:xml|rss|atom)~', $type)
+            || preg_match('~^\s*(?:<\?xml\b|<(?:[\w.-]+:)?(?:rss|feed)\b)~i', $body))) {
+            $feed = $this->parser->parse($body, $url);
+
+            return ['title' => $feed['title'] ?: $fallback, 'feed_url' => $url, 'website_url' => $feed['website_url'] ?: $url];
         }
 
-        try {
-            $response = Http::withHeaders([
-                'User-Agent' => $this->userAgent,
-                'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,application/rss+xml,application/atom+xml,*/*;q=0.8',
-            ])->timeout(12)->get($url);
-        } catch (Exception $e) {
-            throw new Exception("Não foi possível acessar a URL ({$url}): ".$e->getMessage());
-        }
-
-        if (! $response->successful()) {
-            throw new Exception('URL retornou status HTTP '.$response->status());
-        }
-
-        $body = $response->body();
-        $contentType = strtolower((string) $response->header('Content-Type'));
-
-        $fallbackHost = (string) (parse_url($url, PHP_URL_HOST) ?: 'Blog');
-
-        // Caso a própria URL informada já seja um Feed XML (RSS / Atom)
-        if ($this->isXmlContent($contentType, $body)) {
-            $parsed = $this->parseXml($body);
-
-            return [
-                'title' => $parsed['title'] !== '' ? $parsed['title'] : $fallbackHost,
-                'feed_url' => $url,
-                'website_url' => $parsed['website_url'] !== '' ? $parsed['website_url'] : $url,
-            ];
-        }
-
-        // Caso seja página HTML, procurar tags <link rel="alternate">
-        $extracted = $this->findFeedInHtml($body, $url);
-        if ($extracted !== null) {
-            return $extracted;
-        }
-
-        // Tentar rotas comuns de RSS
-        $candidates = ['/feed', '/rss', '/rss.xml', '/feed.xml', '/atom.xml', '/index.xml'];
-        $base = rtrim($url, '/');
-
-        foreach ($candidates as $path) {
-            $candidateUrl = $base.$path;
-            try {
-                $candidateRes = Http::withHeaders([
-                    'User-Agent' => $this->userAgent,
-                ])->timeout(6)->get($candidateUrl);
-
-                if ($candidateRes->successful() && $this->isXmlContent($candidateRes->header('Content-Type'), $candidateRes->body())) {
-                    $parsed = $this->parseXml($candidateRes->body());
-                    $siteTitle = $this->extractHtmlTitle($body);
-
-                    return [
-                        'title' => $parsed['title'] !== '' ? $parsed['title'] : ($siteTitle ?? $fallbackHost),
-                        'feed_url' => $candidateUrl,
-                        'website_url' => $url,
-                    ];
+        $doc = new DOMDocument;
+        $candidates = [];
+        $title = '';
+        $base = $url;
+        if ($body !== '' && $doc->loadHTML('<?xml encoding="UTF-8">'.$body, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+            $title = trim($doc->getElementsByTagName('title')->item(0)->textContent ?? '');
+            if ($href = $doc->getElementsByTagName('base')->item(0)?->getAttribute('href')) {
+                $base = $this->resolveCandidate($url, $href) ?? $url;
+            }
+            foreach ($doc->getElementsByTagName('link') as $element) {
+                if (count($candidates) >= 4) {
+                    break;
                 }
-            } catch (Exception) {
+                $type = strtolower($element->getAttribute('type'));
+                $rel = preg_split('/\s+/', strtolower($element->getAttribute('rel')));
+                if (in_array('alternate', $rel ?: [], true) && in_array($type, ['application/rss+xml', 'application/atom+xml', 'application/xml', 'text/xml'], true)) {
+                    $candidate = $this->resolveCandidate($base, $element->getAttribute('href'));
+                    if ($candidate !== null && $candidate !== $url) {
+                        $candidates[$candidate] = true;
+                    }
+                }
+            }
+        }
+
+        $prefix = rtrim((string) parse_url($url, PHP_URL_PATH), '/');
+        foreach (['/feed', '/rss', '/rss.xml', '/feed.xml', '/atom.xml', '/index.xml'] as $path) {
+            foreach ([$prefix.$path, $path] as $reference) {
+                $candidate = PublicHttp::resolve($url, $reference);
+                if ($candidate !== $url) {
+                    $candidates[$candidate] = true;
+                }
+            }
+        }
+        foreach (array_keys($candidates) as $candidate) {
+            if (PublicHttp::now() >= $deadline) {
+                break;
+            }
+            try {
+                $download = $this->download($candidate, $deadline);
+                $feed = $this->parser->parse($download['response']->body(), $download['url']);
+
+                return [
+                    'title' => $title ?: ($feed['title'] ?: $fallback),
+                    'feed_url' => $download['url'],
+                    'website_url' => $url,
+                ];
+            } catch (RuntimeException) {
                 continue;
             }
         }
 
-        throw new Exception("Não foi possível encontrar nenhum feed RSS ou Atom válido em '{$url}'. Verifique a URL ou informe o link direto do feed.");
+        throw new RuntimeException(__('No valid RSS or Atom feed was found.'));
     }
 
-    /**
-     * Verifica se o conteúdo parece ser XML ou Feed.
-     */
-    protected function isXmlContent(?string $contentType, string $body): bool
+    private function resolveCandidate(string $base, string $href): ?string
     {
-        if ($contentType && (
-            str_contains($contentType, 'xml') ||
-            str_contains($contentType, 'rss') ||
-            str_contains($contentType, 'atom')
-        )) {
-            return true;
+        $href = trim($href);
+        if ($href === '') {
+            return null;
         }
-
-        $trimmed = ltrim($body);
-
-        return str_starts_with($trimmed, '<?xml') ||
-               str_contains(substr($trimmed, 0, 500), '<rss') ||
-               str_contains(substr($trimmed, 0, 500), '<feed');
+        try {
+            return PublicHttp::resolve($base, $href);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
     }
 
-    /**
-     * Procura tags <link rel="alternate" ...> no HTML.
-     *
-     * @return array{title: string, feed_url: string, website_url: string}|null
-     */
-    protected function findFeedInHtml(string $html, string $originalUrl): ?array
+    /** @return array{url: string, response: Response} */
+    private function download(string $url, float $deadline): array
     {
-        $siteTitle = $this->extractHtmlTitle($html);
-        $fallbackHost = (string) (parse_url($originalUrl, PHP_URL_HOST) ?: 'Blog');
-
-        // Regex para capturar <link> com feed
-        $pattern = '/<link\s+[^>]*rel=["\']alternate["\'][^>]*>/i';
-        if (preg_match_all($pattern, $html, $matches)) {
-            foreach ($matches[0] as $linkTag) {
-                $isRssOrAtom = preg_match('/type=["\'](application\/(rss\+xml|atom\+xml|xml)|text\/xml)["\']/i', $linkTag);
-                if ($isRssOrAtom && preg_match('/href=["\']([^"\']+)["\']/i', $linkTag, $hrefMatch)) {
-                    $feedUrl = $this->resolveUrl($hrefMatch[1], $originalUrl);
-
-                    // Testar se feed responde
-                    try {
-                        $feedRes = Http::withHeaders(['User-Agent' => $this->userAgent])->timeout(8)->get($feedUrl);
-                        if ($feedRes->successful()) {
-                            $parsed = $this->parseXml($feedRes->body());
-
-                            return [
-                                'title' => $siteTitle ?: ($parsed['title'] !== '' ? $parsed['title'] : $fallbackHost),
-                                'feed_url' => $feedUrl,
-                                'website_url' => $originalUrl,
-                            ];
-                        }
-                    } catch (Exception) {
-                        continue;
-                    }
-                }
-            }
+        try {
+            $result = $this->http->get($url, self::ACCEPT, self::MAX_BYTES, $deadline);
+        } catch (Exception) {
+            throw new RuntimeException(__('The site could not be reached over public HTTP or HTTPS.'));
+        }
+        $response = $result['response'];
+        if (! $response->successful()) {
+            throw new RuntimeException(__('The site returned HTTP :status.', ['status' => $response->status()]));
         }
 
-        return null;
+        return $result;
     }
 
-    /**
-     * Extrai o título da página HTML.
-     */
-    protected function extractHtmlTitle(string $html): ?string
-    {
-        if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $matches)) {
-            $title = html_entity_decode(trim($matches[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-            return preg_replace('/\s+/', ' ', $title);
-        }
-
-        return null;
-    }
-
-    /**
-     * Resolve URLs relativas para absolutas.
-     */
-    protected function resolveUrl(string $relativeOrAbsolute, string $baseUrl): string
-    {
-        if (preg_match('~^https?://~i', $relativeOrAbsolute)) {
-            return $relativeOrAbsolute;
-        }
-
-        $parts = parse_url($baseUrl);
-        $scheme = $parts['scheme'] ?? 'https';
-        $host = $parts['host'] ?? '';
-        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
-
-        if (str_starts_with($relativeOrAbsolute, '//')) {
-            return $scheme.':'.$relativeOrAbsolute;
-        }
-
-        if (str_starts_with($relativeOrAbsolute, '/')) {
-            return "{$scheme}://{$host}{$port}{$relativeOrAbsolute}";
-        }
-
-        $basePath = $parts['path'] ?? '/';
-        $baseDir = rtrim(dirname($basePath), '/');
-
-        return "{$scheme}://{$host}{$port}".($baseDir ? "{$baseDir}/" : '/').$relativeOrAbsolute;
-    }
-
-    /**
-     * Faz parse do XML (RSS 2.0 / Atom).
-     *
-     * @return array{title: string, website_url: string, items: list<array{guid: string, title: string, url: string, published_at: ?Carbon}>}
-     */
-    public function parseXml(string $xmlContent): array
-    {
-        $xmlContent = trim($xmlContent);
-        libxml_use_internal_errors(true);
-        $xml = simplexml_load_string($xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA);
-
-        if (! $xml) {
-            libxml_clear_errors();
-            throw new Exception('Conteúdo XML inválido ou malformado.');
-        }
-
-        $feedTitle = '';
-        $websiteUrl = '';
-        $items = [];
-
-        // Verifica se é RSS
-        if (isset($xml->channel)) {
-            $feedTitle = (string) $xml->channel->title;
-            $websiteUrl = (string) $xml->channel->link;
-
-            foreach ($xml->channel->item as $item) {
-                $title = trim((string) $item->title);
-                $link = trim((string) $item->link);
-                $guid = trim((string) ($item->guid ?: ($link ?: md5($title.$link))));
-
-                $pubDateRaw = (string) ($item->pubDate ?: ($item->children('http://purl.org/dc/elements/1.1/')->date ?: ''));
-                $pubDate = null;
-                if ($pubDateRaw) {
-                    try {
-                        $pubDate = Carbon::parse($pubDateRaw);
-                    } catch (Exception) {
-                        $pubDate = null;
-                    }
-                }
-
-                if ($title !== '') {
-                    $items[] = [
-                        'guid' => substr($guid, 0, 250),
-                        'title' => $title,
-                        'url' => $link ?: $guid,
-                        'published_at' => $pubDate,
-                    ];
-                }
-            }
-        } // Verifica se é Atom
-        elseif ($xml->getName() === 'feed') {
-            $feedTitle = (string) $xml->title;
-
-            // Encontra o link alternate
-            foreach ($xml->link as $link) {
-                $rel = (string) $link['rel'];
-                if (! $rel || $rel === 'alternate') {
-                    $websiteUrl = (string) $link['href'];
-                    break;
-                }
-            }
-
-            foreach ($xml->entry as $entry) {
-                $title = trim((string) $entry->title);
-                $entryLink = '';
-                foreach ($entry->link as $link) {
-                    $rel = (string) $link['rel'];
-                    if (! $rel || $rel === 'alternate') {
-                        $entryLink = (string) $link['href'];
-                        break;
-                    }
-                }
-                if (! $entryLink && isset($entry->link['href'])) {
-                    $entryLink = (string) $entry->link['href'];
-                }
-
-                $id = trim((string) $entry->id);
-                $guid = $id ?: ($entryLink ?: md5($title.$entryLink));
-
-                $dateRaw = (string) ($entry->published ?: ($entry->updated ?: ''));
-                $pubDate = null;
-                if ($dateRaw) {
-                    try {
-                        $pubDate = Carbon::parse($dateRaw);
-                    } catch (Exception) {
-                        $pubDate = null;
-                    }
-                }
-
-                if ($title !== '') {
-                    $items[] = [
-                        'guid' => substr($guid, 0, 250),
-                        'title' => $title,
-                        'url' => $entryLink ?: $guid,
-                        'published_at' => $pubDate,
-                    ];
-                }
-            }
-        }
-
-        libxml_clear_errors();
-
-        return [
-            'title' => trim($feedTitle),
-            'website_url' => trim($websiteUrl),
-            'items' => $items,
-        ];
-    }
-
-    /**
-     * Faz a verificação de um Blog, sincroniza posts e dispara notificações para novos itens.
-     *
-     * @return array{new_posts_count: int, total_posts_in_feed: int, new_posts: list<BlogPost>}
-     */
+    /** @return array{new_posts_count: int, total_posts_in_feed: int, new_posts: list<BlogPost>} */
     public function checkBlog(Blog $blog, bool $notify = true): array
     {
         try {
-            $response = Http::withHeaders([
-                'User-Agent' => $this->userAgent,
-            ])->timeout(15)->get($blog->feed_url);
-
-            if (! $response->successful()) {
-                throw new Exception('HTTP status '.$response->status().' ao acessar feed.');
-            }
-
-            $parsed = $this->parseXml($response->body());
+            $download = $this->download($blog->feed_url, PublicHttp::now() + 15);
+            $parsed = $this->parser->parse($download['response']->body(), $download['url']);
 
             return $blog->getConnection()->transaction(function () use ($blog, $parsed, $notify): array {
                 $current = Blog::query()->find($blog->id);
@@ -325,10 +132,14 @@ class FeedService
                     $shouldNotify = $notify && $current->baselined_at !== null && $current->is_active;
 
                     foreach ($parsed['items'] as $item) {
+                        // Adopt the archived row once when an older parser truncated or derived its ID.
+                        if ($item['legacy_guid'] !== null && ! $current->posts()->where('guid', $item['guid'])->exists()) {
+                            $current->posts()->where('guid', $item['legacy_guid'])->update(['guid' => $item['guid']]);
+                        }
                         $post = $current->posts()->firstOrCreate(['guid' => $item['guid']], [
                             'title' => $item['title'],
                             'url' => $item['url'],
-                            'published_at' => $item['published_at']?->utc() ?? now(),
+                            'published_at' => $item['published_at'] ?? now(),
                         ]);
 
                         if ($post->wasRecentlyCreated) {
@@ -356,7 +167,7 @@ class FeedService
         } catch (Exception $e) {
             $blog->update([
                 'last_checked_at' => now(),
-                'last_error' => $e->getMessage(),
+                'last_error' => $e instanceof RuntimeException ? $e->getMessage() : __('The feed could not be checked.'),
             ]);
 
             throw $e;

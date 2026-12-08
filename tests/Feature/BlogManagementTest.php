@@ -15,6 +15,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create(['is_owner' => true]));
+    Http::preventStrayRequests();
     $this->app->instance(PublicArticleUrl::class, new class extends PublicArticleUrl
     {
         public function resolve(string $url): array
@@ -80,7 +81,7 @@ test('can view home page with inertia', function () {
 
 test('can store blog discovering feed from html', function () use ($sampleHtml, $sampleRss) {
     Http::fake([
-        'https://techblog.exemplo.com' => Http::response($sampleHtml, 200, ['Content-Type' => 'text/html']),
+        'https://techblog.exemplo.com/' => Http::response($sampleHtml, 200, ['Content-Type' => 'text/html']),
         'https://techblog.exemplo.com/feed.xml' => Http::response($sampleRss, 200, ['Content-Type' => 'application/rss+xml']),
     ]);
 
@@ -267,7 +268,8 @@ test('a failed first check remains a baseline and an existing subscription is re
     $this->post(route('blogs.check', $blog))->assertSessionHas('success');
     expect($blog->refresh()->baselined_at)->not->toBeNull()
         ->and(DB::table('jobs')->count())->toBe(0);
-    $this->post(route('blogs.store'), $input)->assertSessionHasErrors('url');
+    $this->post(route('blogs.store'), [...$input, 'url' => 'HTTPS://techblog.exemplo.com:443/feed.xml#latest'])
+        ->assertSessionHasErrors(['url' => 'This feed is already subscribed for this email address.']);
     expect(Blog::count())->toBe(1);
 });
 
@@ -354,4 +356,23 @@ test('non-public feed URLs are rejected without making an HTTP request', functio
     ])->assertSessionHasErrors('url');
     Http::assertNothingSent();
     expect(Blog::count())->toBe(0);
+});
+
+test('seed subscriptions use the owner email and stay silent', function () use ($sampleRss) {
+    $this->app->instance(PublicArticleUrl::class, new class extends PublicArticleUrl
+    {
+        public function resolve(string $url): array
+        {
+            return ['host' => (string) parse_url($url, PHP_URL_HOST), 'port' => 443, 'addresses' => ['192.0.2.10']];
+        }
+    });
+    Http::fake(['*' => Http::response($sampleRss)]);
+
+    $this->seed();
+    $this->seed();
+
+    expect(Blog::count())->toBe(3)
+        ->and(Blog::query()->distinct()->pluck('notify_email')->all())->toBe([User::query()->sole()->email])
+        ->and(BlogPost::count())->toBe(3)
+        ->and(DB::table('jobs')->count())->toBe(0);
 });

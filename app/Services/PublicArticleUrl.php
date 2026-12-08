@@ -11,13 +11,14 @@ class PublicArticleUrl
     public function resolve(string $url): array
     {
         $parts = parse_url($url);
-        if ($parts === false || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+        $scheme = strtolower($parts['scheme'] ?? '');
+        if (! in_array($scheme, ['http', 'https'], true)
             || isset($parts['user']) || isset($parts['pass']) || preg_match('/[\x00-\x20]/', $url)) {
             throw new RuntimeException('Invalid article URL.');
         }
 
-        $host = trim($parts['host'] ?? '', '[]');
-        $port = $parts['port'] ?? ($parts['scheme'] === 'https' ? 443 : 80);
+        $host = strtolower(trim($parts['host'] ?? '', '[]'));
+        $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
         if ($host === '' || ! in_array($port, [80, 443], true)) {
             throw new RuntimeException('Invalid article host.');
         }

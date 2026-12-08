@@ -22,6 +22,8 @@ class PublicHttp
                 throw new RuntimeException('Remote request timed out.');
             }
             $target = $this->urls->resolve($url);
+            $uri = (new Uri($url))->withFragment('');
+            $url = (string) ($uri->getPath() === '' ? $uri->withPath('/') : $uri);
             $timeout = $deadline - self::now();
             if ($timeout <= 0) {
                 throw new RuntimeException('Remote request timed out.');

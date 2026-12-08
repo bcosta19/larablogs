@@ -9,7 +9,6 @@ use DOMDocument;
 use Exception;
 use Illuminate\Http\Client\Response;
 use InvalidArgumentException;
-use RuntimeException;
 
 class FeedService
 {
@@ -81,12 +80,12 @@ class FeedService
                     'feed_url' => $download['url'],
                     'website_url' => $url,
                 ];
-            } catch (RuntimeException) {
+            } catch (FeedException) {
                 continue;
             }
         }
 
-        throw new RuntimeException(__('No valid RSS or Atom feed was found.'));
+        throw new FeedException(__('No valid RSS or Atom feed was found.'));
     }
 
     private function resolveCandidate(string $base, string $href): ?string
@@ -108,11 +107,11 @@ class FeedService
         try {
             $result = $this->http->get($url, self::ACCEPT, self::MAX_BYTES, $deadline);
         } catch (Exception) {
-            throw new RuntimeException(__('The site could not be reached over public HTTP or HTTPS.'));
+            throw new FeedException(__('The site could not be reached over public HTTP or HTTPS.'));
         }
         $response = $result['response'];
         if (! $response->successful()) {
-            throw new RuntimeException(__('The site returned HTTP :status.', ['status' => $response->status()]));
+            throw new FeedException(__('The site returned HTTP :status.', ['status' => $response->status()]));
         }
 
         return $result;
@@ -167,7 +166,7 @@ class FeedService
         } catch (Exception $e) {
             $blog->update([
                 'last_checked_at' => now(),
-                'last_error' => $e instanceof RuntimeException ? $e->getMessage() : __('The feed could not be checked.'),
+                'last_error' => $e instanceof FeedException ? $e->getMessage() : __('The feed could not be checked.'),
             ]);
 
             throw $e;

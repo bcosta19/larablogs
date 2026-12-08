@@ -7,7 +7,6 @@ use DOMDocument;
 use DOMElement;
 use Exception;
 use InvalidArgumentException;
-use RuntimeException;
 
 /**
  * @phpstan-type FeedItem array{guid: string, legacy_guid: ?string, title: string, url: string, published_at: ?Carbon}
@@ -25,13 +24,13 @@ class FeedParser
         $xml = trim($xml);
         $doc = new DOMDocument;
         if ($xml === '' || ! $doc->loadXML($xml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
-            throw new RuntimeException(__('Malformed feed XML.'));
+            throw new FeedException(__('Malformed feed XML.'));
         }
         $root = $doc->documentElement;
         $atom = $root?->localName === 'feed' && $root->namespaceURI === self::ATOM;
         $channel = $atom ? $root : ($root?->tagName === 'rss' ? $this->child($root, 'channel') : null);
         if ($channel === null) {
-            throw new RuntimeException(__('The document is not an RSS or Atom feed.'));
+            throw new FeedException(__('The document is not an RSS or Atom feed.'));
         }
 
         [, $url] = $this->link($channel, $atom, $feedUrl);

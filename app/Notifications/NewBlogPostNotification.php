@@ -32,20 +32,20 @@ class NewBlogPostNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $publishedAt = $this->post->published_at;
+        $blog = $this->blog->title;
+        $title = $this->post->title;
+        $publishedAt = $this->post->published_at?->copy()->utc();
+        $publishedAt?->locale(app()->getLocale());
 
-        $published = $publishedAt !== null
-            ? $publishedAt->timezone('America/Sao_Paulo')->format('d/m/Y H:i')
-            : 'Recentemente';
+        $message = (new MailMessage)
+            ->subject('[Larablogs] '.__('New post in :blog: :title', ['blog' => $blog, 'title' => $title]))
+            ->line(__('A new article was published in :blog.', ['blog' => $blog]))
+            ->line($title);
+        if ($publishedAt !== null) {
+            $message->line(__('Published: :date UTC', ['date' => $publishedAt->isoFormat('LLL')]));
+        }
 
-        return (new MailMessage)
-            ->subject("[Larablogs] Novo post em {$this->blog->title}: {$this->post->title}")
-            ->greeting('Olá!')
-            ->line("Um novo artigo foi publicado no blog **{$this->blog->title}**, que você está acompanhando:")
-            ->line("📝 **Título:** {$this->post->title}")
-            ->line("📅 **Publicado em:** {$published}")
-            ->action('Ler Artigo Completo', $this->post->url)
-            ->line("Você está recebendo esta notificação porque cadastrou seu e-mail no Larablogs para acompanhar {$this->blog->url}.");
+        return $message->action(__('Read the article'), $this->post->url);
     }
 
     /**

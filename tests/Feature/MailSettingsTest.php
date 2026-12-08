@@ -13,8 +13,8 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create(['is_owner' => true]));
 });
 
-test('local setup encrypts the key and does not expose it to the page', function () {
-    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->post('/settings/mail', [
+test('authenticated setup encrypts the key and does not expose it to the page', function () {
+    $this->post('/settings/mail', [
         'provider' => 'resend',
         'api_key' => 'test-secret-key',
         'from_address' => 'reader@example.com',
@@ -68,7 +68,7 @@ test('the queued test sends and sanitizes failures', function () {
         ->toThrow(RuntimeException::class, 'Falha ao enviar o e-mail de teste.');
 });
 
-test('test email requires a saved configuration and a local request', function () {
+test('test email requires a saved configuration and an authenticated owner', function () {
     $this->post('/settings/mail/test', ['recipient' => 'recipient@example.com'])
         ->assertSessionHasErrorsIn('mailTest', ['recipient']);
     Auth::logout();
@@ -89,7 +89,7 @@ test('database worker processes the encrypted queued test', function () {
         ->and(DB::table('mail_test_results')->value('status'))->toBe('sent');
 });
 
-test('test status is accessible locally and reports worker results', function () {
+test('test status requires authentication and reports worker results', function () {
     DB::table('mail_test_results')->insert(['id' => 'test-result', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
     $this->getJson('/settings/mail/test/test-result')->assertOk()->assertJson(['status' => 'pending']);
     (new SendMailTest('recipient@example.com', 'test-result'))->failed(null);

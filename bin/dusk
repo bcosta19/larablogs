@@ -20,23 +20,23 @@ export APP_ENV=testing
 export LARABLOGS_DUSK=1
 export APP_URL="http://127.0.0.1:$app_port"
 export APP_KEY="base64:$(openssl rand -base64 32)"
-export DB_CONNECTION=sqlite DB_DATABASE="$task_tmp/database.sqlite"
+export DB_CONNECTION=sqlite DB_DATABASE="$task_tmp/database.sqlite" DB_URL=
 export CACHE_STORE=database SESSION_DRIVER=database MAIL_MAILER=array
 export DUSK_DRIVER_URL="http://127.0.0.1:$driver_port"
 # Never read a configuration, route or event cache generated for another environment.
 export APP_CONFIG_CACHE="$task_tmp/config.php" APP_ROUTES_CACHE="$task_tmp/routes.php" APP_EVENTS_CACHE="$task_tmp/events.php"
 touch "$DB_DATABASE"
-# The caller may have built the assets already (bin/ci, CI); set LARABLOGS_DUSK_SKIP_BUILD=1 to reuse them.
-[[ "${LARABLOGS_DUSK_SKIP_BUILD:-}" == 1 ]] || npm run build
 php -r '
 require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 if (! $app->environment("testing") || config("database.default") !== "sqlite"
-    || config("database.connections.sqlite.database") !== getenv("DB_DATABASE")) {
+    || Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== getenv("DB_DATABASE")) {
     fwrite(STDERR, "Refusing to migrate: the effective database is not the isolated Dusk database.\n");
     exit(1);
 }'
+# The caller may have built the assets already (bin/ci, CI).
+[[ "${LARABLOGS_DUSK_SKIP_BUILD:-}" == 1 ]] || npm run build
 php artisan migrate --force --no-interaction >/dev/null
 php tests/browser-fixtures.php
 (cd public && exec php -S "127.0.0.1:$app_port" ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) >"$task_tmp/server.log" 2>&1 &

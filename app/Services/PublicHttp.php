@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -30,6 +32,16 @@ class PublicHttp
                 $addresses = array_map(fn (string $ip): string => str_contains($ip, ':') ? "[{$ip}]" : $ip, $target['addresses']);
                 $curl[CURLOPT_RESOLVE] = ["{$target['host']}:{$target['port']}:".implode(',', $addresses)];
             }
+            $sink = Utils::streamFor();
+            $limitedSink = FnStream::decorate($sink, [
+                'write' => static function (string $chunk) use ($sink, $maxBytes): int {
+                    if (strlen($chunk) > $maxBytes - $sink->tell()) {
+                        throw new RuntimeException('Remote response exceeds size limit.');
+                    }
+
+                    return $sink->write($chunk);
+                },
+            ]);
 
             $response = Http::accept($accept)->withUserAgent('Larablogs/1.0')
                 ->connectTimeout(min(5, $timeout))->timeout($timeout)
@@ -37,11 +49,7 @@ class PublicHttp
                     'allow_redirects' => false,
                     'proxy' => '',
                     'curl' => $curl,
-                    'progress' => function (float $total, float $downloaded) use ($maxBytes): void {
-                        if ($total > $maxBytes || $downloaded > $maxBytes) {
-                            throw new RuntimeException('Remote response exceeds size limit.');
-                        }
-                    },
+                    'sink' => $limitedSink,
                 ])->get($url);
 
             if (! $response->redirect()) {

@@ -7,6 +7,7 @@ use App\Models\BlogPost;
 use App\Services\ArticleFetcher;
 use App\Services\ArticleReader;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -28,7 +29,8 @@ class ReaderController extends Controller
         $unavailable = false;
         try {
             $blocks = Cache::remember('reader:'.hash('sha256', $post->url), now()->addHours(6), fn () => $reader->extract($fetcher->fetch($post->url)));
-        } catch (Throwable) {
+        } catch (Throwable $failure) {
+            Log::warning('Article reader could not load content.', ['post_id' => $post->id, 'error_type' => $failure::class]);
             $unavailable = true;
         }
 

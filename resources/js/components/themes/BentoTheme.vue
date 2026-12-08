@@ -235,6 +235,13 @@ const { t, formatDate, formatRelative } = injectI18n();
                                         {{ post.blog.title }} &bull;
                                         {{ formatDate(post.published_at) }}
                                     </span>
+                                    <span
+                                        v-if="post.notification_error"
+                                        dusk="notification-failed"
+                                        class="text-[10px] font-semibold text-rose-600 block"
+                                    >
+                                        ⚠ {{ t('posts.notification_failed') }}
+                                    </span>
                                     <a
                                         :href="`/posts/${post.id}/read`"
                                         class="font-semibold text-[#1D1D1F] hover:text-[#0071E3] transition line-clamp-1 mt-0.5"
@@ -315,6 +322,19 @@ const { t, formatDate, formatRelative } = injectI18n();
                                     {{ blog.latest_post.title }}
                                 </a>
                             </div>
+                            <p
+                                v-if="blog.failed_notifications_count > 0"
+                                dusk="failed-notifications"
+                                role="alert"
+                                class="mt-3 p-3 rounded-2xl bg-rose-50 text-rose-800 text-xs"
+                            >
+                                ⚠
+                                {{
+                                    t('blogs.notifications_failed', {
+                                        count: blog.failed_notifications_count,
+                                    })
+                                }}
+                            </p>
                         </div>
 
                         <div

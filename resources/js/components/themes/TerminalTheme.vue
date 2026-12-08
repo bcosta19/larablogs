@@ -258,6 +258,19 @@ const activeTab = ref<'blogs' | 'posts'>('blogs');
                                 >{{ blog.latest_post.title }}</a
                             >
                         </div>
+                        <div
+                            v-if="blog.failed_notifications_count > 0"
+                            dusk="failed-notifications"
+                            role="alert"
+                            class="text-[11px] text-rose-400"
+                        >
+                            [WARN] >>
+                            {{
+                                t('blogs.notifications_failed', {
+                                    count: blog.failed_notifications_count,
+                                })
+                            }}
+                        </div>
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0">
@@ -297,6 +310,12 @@ const activeTab = ref<'blogs' | 'posts'>('blogs');
                         <span class="text-emerald-400 font-bold mr-2">&gt;</span>
                         <span v-if="post.blog" class="text-cyan-400 mr-2"
                             >[{{ post.blog.title }}]</span
+                        >
+                        <span
+                            v-if="post.notification_error"
+                            dusk="notification-failed"
+                            class="text-rose-400 mr-2"
+                            >[{{ t('posts.notification_failed') }}]</span
                         >
                         <a :href="`/posts/${post.id}/read`" class="text-white hover:underline">{{
                             post.title

@@ -6,6 +6,8 @@ export interface BlogPostItem {
     url: string;
     published_at: string | null;
     notified_at: string | null;
+    /** Set when every delivery attempt of the new-article alert failed. */
+    notification_error: string | null;
     created_at: string;
     blog?: {
         id: number;
@@ -25,6 +27,8 @@ export interface BlogItem {
     last_error: string | null;
     created_at: string;
     posts_count: number;
+    /** Posts whose new-article alert could not be delivered. */
+    failed_notifications_count: number;
     latest_post?: BlogPostItem | null;
 }
 

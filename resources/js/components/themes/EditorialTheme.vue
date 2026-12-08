@@ -412,6 +412,18 @@ const hideImage = (event: Event) => {
                     >
                         {{ t('blogs.error_prefix', { error: blog.last_error }) }}
                     </div>
+                    <div
+                        v-if="blog.failed_notifications_count > 0"
+                        dusk="failed-notifications"
+                        role="alert"
+                        class="mt-3 p-2 bg-[#FDF2F2] dark:bg-[#3D1414]/70 border border-[#F5C2C2] dark:border-[#EF4444]/40 text-xs font-sans text-[#A32D2D] dark:text-[#FECDD3]"
+                    >
+                        {{
+                            t('blogs.notifications_failed', {
+                                count: blog.failed_notifications_count,
+                            })
+                        }}
+                    </div>
                 </div>
             </div>
 
@@ -468,6 +480,13 @@ const hideImage = (event: Event) => {
                                     class="text-[10px] uppercase font-mono px-1.5 py-0.2 bg-[#F2F7F2] dark:bg-[#122E1B] text-[#2E6F40] dark:text-[#6EE7B7] border border-[#CDE5D1] dark:border-[#1E4D2B]"
                                 >
                                     ✉ {{ t('posts.notified') }}
+                                </span>
+                                <span
+                                    v-else-if="post.notification_error"
+                                    dusk="notification-failed"
+                                    class="text-[10px] uppercase font-mono px-1.5 py-0.2 bg-[#FDF2F2] dark:bg-[#3D1414] text-[#A32D2D] dark:text-[#FECDD3] border border-[#F5C2C2] dark:border-[#EF4444]/40"
+                                >
+                                    ✉ {{ t('posts.notification_failed') }}
                                 </span>
                             </div>
 

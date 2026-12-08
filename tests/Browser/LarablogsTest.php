@@ -186,6 +186,25 @@ test('blog navigation keeps posts separate and opens the internal reader', funct
     });
 });
 
+test('failed article alerts are shown on the blog and on the article', function () {
+    DB::table('blog_posts')->where('guid', 'fixture')->update(['notification_error' => 'Article notification could not be delivered.']);
+
+    try {
+        $this->browse(function (Browser $browser) {
+            $browser->visit('/')->script("localStorage.removeItem('larablogs_theme')");
+            $browser->refresh()
+                ->waitFor('@locale-select')
+                ->select('@locale-select', 'en')
+                ->waitForText('1 new article alert(s) could not be delivered.')
+                ->assertPresent('@failed-notifications')
+                ->click('@tab-posts')
+                ->waitFor('@notification-failed');
+        });
+    } finally {
+        DB::table('blog_posts')->where('guid', 'fixture')->update(['notification_error' => null]);
+    }
+});
+
 test('first login requires changing the temporary password', function () {
     $this->browse(function (Browser $browser) {
         $browser->visit('/account/password')->waitFor('#current-password');

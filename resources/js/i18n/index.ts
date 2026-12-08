@@ -134,10 +134,12 @@ export const translations = {
             confirm_delete:
                 'Deseja remover "{title}" do monitoramento? Todos os artigos associados serão removidos.',
             error_prefix: 'Aviso na última checagem: {error}',
+            notifications_failed: '{count} aviso(s) de novo artigo não puderam ser entregues.',
         },
         posts: {
             empty: 'Nenhum artigo arquivado ainda.',
             notified: 'Notificado',
+            notification_failed: 'Aviso não entregue',
             read_more: 'Ler artigo →',
             open: 'Abrir',
             count: '{count} detectado(s)',
@@ -271,10 +273,12 @@ export const translations = {
             confirm_delete:
                 'Do you really want to remove "{title}" from monitoring? All associated articles will be deleted.',
             error_prefix: 'Warning on last check: {error}',
+            notifications_failed: '{count} new article alert(s) could not be delivered.',
         },
         posts: {
             empty: 'No articles archived yet.',
             notified: 'Notified',
+            notification_failed: 'Alert not delivered',
             read_more: 'Read article →',
             open: 'Open',
             count: '{count} detected',
@@ -407,10 +411,12 @@ export const translations = {
             confirm_delete:
                 '¿Desea eliminar "{title}" del monitoreo? Todos los artículos asociados serán eliminados.',
             error_prefix: 'Aviso en la última verificación: {error}',
+            notifications_failed: 'No se pudieron entregar {count} aviso(s) de artículo nuevo.',
         },
         posts: {
             empty: 'Ningún artículo archivado todavía.',
             notified: 'Notificado',
+            notification_failed: 'Aviso no entregado',
             read_more: 'Leer artículo →',
             open: 'Abrir',
             count: '{count} detectado(s)',
@@ -544,10 +550,13 @@ export const translations = {
             confirm_delete:
                 'Voulez-vous vraiment supprimer "{title}" de la surveillance ? Tous les articles associés seront supprimés.',
             error_prefix: 'Avertissement lors de la dernière vérification : {error}',
+            notifications_failed:
+                "{count} alerte(s) de nouvel article n'ont pas pu être envoyée(s).",
         },
         posts: {
             empty: 'Aucun article archivé pour le moment.',
             notified: 'Notifié',
+            notification_failed: 'Alerte non envoyée',
             read_more: "Lire l'article →",
             open: 'Ouvrir',
             count: '{count} détecté(s)',
@@ -680,10 +689,13 @@ export const translations = {
             confirm_delete:
                 'Möchten Sie "{title}" wirklich aus der Überwachung entfernen? Alle zugehörigen Artikel werden gelöscht.',
             error_prefix: 'Warnung bei der letzten Überprüfung: {error}',
+            notifications_failed:
+                '{count} Benachrichtigung(en) über neue Artikel konnten nicht zugestellt werden.',
         },
         posts: {
             empty: 'Noch keine Artikel archiviert.',
             notified: 'Benachrichtigt',
+            notification_failed: 'Nicht zugestellt',
             read_more: 'Artikel lesen →',
             open: 'Öffnen',
             count: '{count} erkannt',

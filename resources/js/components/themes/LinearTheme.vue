@@ -283,6 +283,18 @@ const activeTab = ref<'blogs' | 'posts'>('blogs');
                                 formatDate(blog.latest_post.published_at)
                             }}</span>
                         </div>
+                        <p
+                            v-if="blog.failed_notifications_count > 0"
+                            dusk="failed-notifications"
+                            role="alert"
+                            class="mt-3 p-3 rounded-xl bg-rose-950/40 border border-rose-500/20 text-rose-300 text-xs"
+                        >
+                            {{
+                                t('blogs.notifications_failed', {
+                                    count: blog.failed_notifications_count,
+                                })
+                            }}
+                        </p>
                     </div>
 
                     <div
@@ -337,6 +349,13 @@ const activeTab = ref<'blogs' | 'posts'>('blogs');
                             }}</span>
                             <span class="text-slate-500">&bull;</span>
                             <span class="text-slate-500">{{ formatDate(post.published_at) }}</span>
+                            <span
+                                v-if="post.notification_error"
+                                dusk="notification-failed"
+                                class="text-[10px] px-2 py-0.5 rounded-full border bg-rose-500/10 text-rose-400 border-rose-500/20"
+                            >
+                                {{ t('posts.notification_failed') }}
+                            </span>
                         </div>
                         <a
                             :href="`/posts/${post.id}/read`"

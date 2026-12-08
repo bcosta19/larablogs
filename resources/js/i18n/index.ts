@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { inject, provide, ref, type InjectionKey, type Ref } from 'vue';
 
 export type LocaleCode = 'pt-BR' | 'en' | 'es' | 'fr' | 'de';
 
@@ -667,7 +667,34 @@ export const translations = {
     },
 };
 
-export function useI18n(initialLocale: LocaleCode = 'en') {
+export type TranslationParams = Record<string, string | number>;
+
+export interface I18n {
+    currentLocale: Ref<LocaleCode>;
+    availableLocales: LocaleInfo[];
+    initLocale: () => void;
+    setLocale: (code: LocaleCode) => void;
+    t: (path: string, params?: TranslationParams) => string;
+    formatDate: (dateStr: string | null) => string;
+    formatRelative: (dateStr: string | null) => string;
+}
+
+const i18nKey: InjectionKey<I18n> = Symbol('i18n');
+
+/** Creates the page translator and shares it with child components such as dashboard themes. */
+export function provideI18n(initialLocale: LocaleCode): I18n {
+    const i18n = useI18n(initialLocale);
+    provide(i18nKey, i18n);
+    return i18n;
+}
+
+export function injectI18n(): I18n {
+    const i18n = inject(i18nKey);
+    if (!i18n) throw new Error('injectI18n() requires a parent that called provideI18n().');
+    return i18n;
+}
+
+export function useI18n(initialLocale: LocaleCode = 'en'): I18n {
     const currentLocale = ref<LocaleCode>(initialLocale);
     const initLocale = () => {
         document.documentElement.lang = currentLocale.value;
@@ -682,7 +709,7 @@ export function useI18n(initialLocale: LocaleCode = 'en') {
         }
     };
 
-    const t = (path: string, params: Record<string, string | number> = {}): string => {
+    const t = (path: string, params: TranslationParams = {}): string => {
         const dict = translations[currentLocale.value] || translations['pt-BR'];
         const keys = path.split('.');
         let val: any = dict;

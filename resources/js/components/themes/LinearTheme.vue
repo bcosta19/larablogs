@@ -1,26 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { BlogItem, BlogPostItem, BlogStats, FlashMessages } from '@/types';
+import type { DashboardThemeEmits, DashboardThemeProps } from '@/types';
 
-defineProps<{
-    blogs: BlogItem[];
-    recentPosts: BlogPostItem[];
-    stats: BlogStats;
-    flash: FlashMessages;
-    form: any;
-    checkingBlogId: number | null;
-    togglingBlogId: number | null;
-    deletingBlogId: number | null;
-}>();
-
-const emit = defineEmits<{
-    (e: 'submit'): void;
-    (e: 'updateForm', field: 'url' | 'notify_email' | 'title', value: string): void;
-    (e: 'prefill', title: string, url: string): void;
-    (e: 'checkNow', id: number): void;
-    (e: 'toggle', id: number): void;
-    (e: 'delete', blog: BlogItem): void;
-}>();
+defineProps<DashboardThemeProps>();
+const emit = defineEmits<DashboardThemeEmits>();
 
 const activeTab = ref<'blogs' | 'posts'>('blogs');
 
@@ -334,19 +317,21 @@ const formatDate = (dateStr: string | null): string => {
 
                         <div class="flex items-center gap-1.5">
                             <button
-                                :disabled="checkingBlogId === blog.id"
+                                :disabled="busy.checking === blog.id"
                                 class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs transition"
                                 @click="emit('checkNow', blog.id)"
                             >
-                                {{ checkingBlogId === blog.id ? 'Checando...' : 'Verificar' }}
+                                {{ busy.checking === blog.id ? 'Checando...' : 'Verificar' }}
                             </button>
                             <button
+                                :disabled="busy.toggling === blog.id"
                                 class="px-2 py-1 text-slate-400 hover:text-white text-xs transition"
                                 @click="emit('toggle', blog.id)"
                             >
                                 {{ blog.is_active ? 'Pausar' : 'Ativar' }}
                             </button>
                             <button
+                                :disabled="busy.deleting === blog.id"
                                 class="px-2 py-1 text-rose-400/80 hover:text-rose-400 text-xs transition"
                                 @click="emit('delete', blog)"
                             >

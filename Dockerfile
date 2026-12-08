@@ -31,6 +31,8 @@ RUN groupmod -g 1000 www-data && usermod -u 1000 -g 1000 www-data \
     && chown -R 1000:1000 /var/run/apache2 /var/lock/apache2 /var/log/apache2 /data
 COPY --chown=1000:1000 --from=build /var/www/html /var/www/html
 COPY --chmod=755 deploy/entrypoint.sh /usr/local/bin/larablogs-entrypoint
+# HOME (/var/www) is read-only for www-data; give maintenance tools such as tinker a writable place.
+ENV XDG_CONFIG_HOME=/tmp/.config XDG_DATA_HOME=/tmp/.local/share
 USER www-data
 EXPOSE 8080
 ENTRYPOINT ["larablogs-entrypoint"]

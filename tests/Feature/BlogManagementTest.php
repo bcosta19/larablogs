@@ -5,6 +5,7 @@ use App\Models\Blog;
 use App\Models\BlogPost;
 use App\Models\User;
 use App\Notifications\NewBlogPostNotification;
+use App\Services\FeedService;
 use App\Services\MailSettings;
 use App\Services\PublicArticleUrl;
 use Illuminate\Support\Facades\DB;
@@ -324,4 +325,33 @@ test('discovers a relative feed against the redirected page URL', function () us
         'notify_email' => 'reader@example.com',
     ])->assertSessionHas('success');
     expect(Blog::query()->sole()->feed_url)->toBe('https://techblog.exemplo.com/posts/rss.xml');
+});
+
+test('a scan started before baseline completion cannot queue an older article', function () use ($sampleRss) {
+    $url = 'https://techblog.exemplo.com/feed.xml';
+    $blog = Blog::create([
+        'title' => 'Blog',
+        'url' => 'https://techblog.exemplo.com',
+        'feed_url' => $url,
+        'notify_email' => 'reader@example.com',
+        'is_active' => true,
+    ]);
+    $running = $blog->fresh();
+    $checks = app(FeedService::class);
+    Http::fake([$url => Http::sequence()->push($sampleRss)->push(str_replace('guid-12345', 'older-guid', $sampleRss))]);
+
+    expect($checks->checkBlog($blog))->toBe(1)
+        ->and($checks->checkBlog($running))->toBe(0)
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and($blog->posts()->pluck('guid')->all())->toBe(['guid-12345']);
+});
+
+test('non-public feed URLs are rejected without making an HTTP request', function () {
+    Http::fake();
+    $this->post(route('blogs.store'), [
+        'url' => 'http://127.0.0.1/feed',
+        'notify_email' => 'reader@example.com',
+    ])->assertSessionHasErrors('url');
+    Http::assertNothingSent();
+    expect(Blog::count())->toBe(0);
 });

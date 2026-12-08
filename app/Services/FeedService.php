@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Jobs\NotifyBlogPost;
 use App\Models\Blog;
-use App\Models\BlogPost;
 use DOMDocument;
 use Exception;
 use Illuminate\Http\Client\Response;
@@ -117,51 +116,48 @@ class FeedService
         return $result;
     }
 
-    /** @return array{new_posts_count: int, total_posts_in_feed: int, new_posts: list<BlogPost>} */
-    public function checkBlog(Blog $blog, bool $notify = true): array
+    public function checkBlog(Blog $blog): int
     {
         try {
             $download = $this->download($blog->feed_url, PublicHttp::now() + 15);
             $parsed = $this->parser->parse($download['response']->body(), $download['url']);
 
-            return $blog->getConnection()->transaction(function () use ($blog, $parsed, $notify): array {
+            return $blog->getConnection()->transaction(function () use ($blog, $parsed): int {
                 $current = Blog::query()->find($blog->id);
-                $newPosts = [];
-                if ($current !== null) {
-                    $shouldNotify = $notify && $current->baselined_at !== null && $current->is_active;
+                // A concurrent check already archived the first snapshot. Do not treat this older snapshot as new.
+                if ($current === null || ($blog->baselined_at === null && $current->baselined_at !== null)) {
+                    return 0;
+                }
+                $shouldNotify = $current->baselined_at !== null && $current->is_active;
+                $newPosts = 0;
 
-                    foreach ($parsed['items'] as $item) {
-                        // Adopt the archived row once when an older parser truncated or derived its ID.
-                        if ($item['legacy_guid'] !== null && ! $current->posts()->where('guid', $item['guid'])->exists()) {
-                            $current->posts()->where('guid', $item['legacy_guid'])->update(['guid' => $item['guid']]);
-                        }
-                        $post = $current->posts()->firstOrCreate(['guid' => $item['guid']], [
-                            'title' => $item['title'],
-                            'url' => $item['url'],
-                            'published_at' => $item['published_at'] ?? now(),
-                        ]);
+                foreach ($parsed['items'] as $item) {
+                    // Adopt the archived row once when an older parser truncated or derived its ID.
+                    if ($item['legacy_guid'] !== null && ! $current->posts()->where('guid', $item['guid'])->exists()) {
+                        $current->posts()->where('guid', $item['legacy_guid'])->update(['guid' => $item['guid']]);
+                    }
+                    $post = $current->posts()->firstOrCreate(['guid' => $item['guid']], [
+                        'title' => $item['title'],
+                        'url' => $item['url'],
+                        'published_at' => $item['published_at'] ?? now(),
+                    ]);
 
-                        if ($post->wasRecentlyCreated) {
-                            $newPosts[] = $post;
-                            if ($shouldNotify) {
-                                NotifyBlogPost::dispatch($post->id)->onConnection('database')->beforeCommit();
-                            }
+                    if ($post->wasRecentlyCreated) {
+                        $newPosts++;
+                        if ($shouldNotify) {
+                            NotifyBlogPost::dispatch($post->id)->onConnection('database')->beforeCommit();
                         }
                     }
-
-                    $current->update([
-                        'title' => $current->title ?: $parsed['title'],
-                        'baselined_at' => $current->baselined_at ?? now(),
-                        'last_checked_at' => now(),
-                        'last_error' => null,
-                    ]);
                 }
 
-                return [
-                    'new_posts_count' => count($newPosts),
-                    'total_posts_in_feed' => count($parsed['items']),
-                    'new_posts' => $newPosts,
-                ];
+                $current->update([
+                    'title' => $current->title ?: $parsed['title'],
+                    'baselined_at' => $current->baselined_at ?? now(),
+                    'last_checked_at' => now(),
+                    'last_error' => null,
+                ]);
+
+                return $newPosts;
             });
         } catch (Exception $e) {
             $blog->update([

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Blog;
+use App\Services\FeedException;
 use App\Services\FeedService;
 use Exception;
 use Illuminate\Console\Command;
@@ -53,8 +54,7 @@ class CheckBlogsCommand extends Command
         foreach ($blogs as $blog) {
             $this->line("→ Verificando blog #{$blog->id}...");
             try {
-                $result = $feedService->checkBlog($blog, notify: true);
-                $newCount = $result['new_posts_count'];
+                $newCount = $feedService->checkBlog($blog);
                 $totalNew += $newCount;
 
                 if ($newCount > 0) {
@@ -64,7 +64,8 @@ class CheckBlogsCommand extends Command
                 }
             } catch (Exception $e) {
                 $failed++;
-                $this->error("  ✗ Falha no blog #{$blog->id} (".$e::class.').');
+                $reason = $e instanceof FeedException ? $e->getMessage() : $e::class;
+                $this->error("  ✗ Falha no blog #{$blog->id}: {$reason}");
             }
         }
 

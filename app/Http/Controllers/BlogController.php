@@ -92,8 +92,8 @@ class BlogController extends Controller
 
         // Faz uma sincronização inicial de baseline (sem notificar os posts históricos)
         try {
-            $baseline = $feedService->checkBlog($blog, notify: false);
-            $msg = __('Added :blog. Archived posts: :count.', ['blog' => $blog->title, 'count' => $baseline['new_posts_count']]);
+            $count = $feedService->checkBlog($blog);
+            $msg = __('Added :blog. Archived posts: :count.', ['blog' => $blog->title, 'count' => $count]);
         } catch (FeedException) {
             $msg = __('Added :blog. Its first successful check will archive existing posts.', ['blog' => $blog->title]);
         }
@@ -107,8 +107,7 @@ class BlogController extends Controller
     public function check(Blog $blog, FeedService $feedService): RedirectResponse
     {
         try {
-            $result = $feedService->checkBlog($blog, notify: true);
-            $newCount = $result['new_posts_count'];
+            $newCount = $feedService->checkBlog($blog);
 
             if ($newCount > 0) {
                 return back()->with('success', __('New posts found in :blog: :count.', ['blog' => $blog->title, 'count' => $newCount]));

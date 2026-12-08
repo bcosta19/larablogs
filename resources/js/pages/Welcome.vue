@@ -4,7 +4,6 @@ import { ref, computed, onMounted, watch } from 'vue';
 import MailSettingsMenu from '@/components/MailSettingsMenu.vue';
 import { dashboardThemes, isThemeKey, type ThemeKey } from '@/components/themes';
 import { useBlogActions } from '@/composables/useBlogActions';
-import { useRemoteIcons } from '@/composables/useRemoteIcons';
 import { provideI18n, type LocaleCode } from '@/i18n';
 import type {
     BlogFormData,
@@ -45,8 +44,6 @@ const selectTheme = (event: Event) => {
     }
 };
 
-const remoteIcons = useRemoteIcons();
-
 // Dark mode is the default for themes that follow the owner's choice; the others keep their palette.
 const isDark = ref(true);
 const fixedMode = computed(() => dashboardThemes[selectedTheme.value].mode);
@@ -59,7 +56,6 @@ const toggleTheme = () => {
 };
 
 onMounted(() => {
-    remoteIcons.load();
     const saved = localStorage.getItem('larablogs_theme');
     if (isThemeKey(saved)) selectedTheme.value = saved;
     isDark.value = localStorage.getItem('larablogs_theme_mode') !== 'light';
@@ -229,25 +225,6 @@ const { busy, checkNow, toggle, remove } = useBlogActions((blog) =>
                                             {{ theme.label }}
                                         </option>
                                     </select>
-                                    <label
-                                        v-if="selectedTheme === 'editorial'"
-                                        class="theme-option"
-                                    >
-                                        <input
-                                            dusk="remote-icons"
-                                            type="checkbox"
-                                            :checked="remoteIcons.enabled.value"
-                                            @change="
-                                                remoteIcons.set(
-                                                    ($event.target as HTMLInputElement).checked,
-                                                )
-                                            "
-                                        />
-                                        <span>{{ t('theme.remote_icons') }}</span>
-                                    </label>
-                                    <small v-if="selectedTheme === 'editorial'">{{
-                                        t('theme.remote_icons_help')
-                                    }}</small>
                                 </div>
                             </details>
                             <MailSettingsMenu
@@ -352,7 +329,7 @@ const { busy, checkNow, toggle, remove } = useBlogActions((blog) =>
     padding: 0.6rem 0.35rem 0.35rem;
 }
 .theme-panel :deep(.theme-picker select),
-.theme-panel :deep(.theme-picker input:not([type='checkbox'])),
+.theme-panel :deep(.theme-picker input),
 .theme-panel :deep(.theme-picker button) {
     border: 1px solid #d5cec2;
     border-radius: 999px;
@@ -361,7 +338,7 @@ const { busy, checkNow, toggle, remove } = useBlogActions((blog) =>
     padding: 0.35rem 0.7rem;
 }
 .is-dark .theme-panel :deep(.theme-picker select),
-.is-dark .theme-panel :deep(.theme-picker input:not([type='checkbox'])),
+.is-dark .theme-panel :deep(.theme-picker input),
 .is-dark .theme-panel :deep(.theme-picker button) {
     border-color: #38342e;
     background: #1c1a18;
@@ -369,16 +346,6 @@ const { busy, checkNow, toggle, remove } = useBlogActions((blog) =>
 }
 .theme-panel :deep(.theme-picker button) {
     cursor: pointer;
-}
-.theme-picker .theme-option {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    cursor: pointer;
-}
-.theme-picker small {
-    font-size: 0.75rem;
-    opacity: 0.75;
 }
 .theme-panel :deep(.theme-picker :focus-visible) {
     outline: 3px solid #d99c26;

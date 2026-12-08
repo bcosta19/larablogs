@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useRemoteIcons } from '@/composables/useRemoteIcons';
 import { injectI18n } from '@/i18n';
 import type { BlogFormField, DashboardThemeEmits, DashboardThemeProps } from '@/types';
 
@@ -8,25 +7,10 @@ defineProps<DashboardThemeProps>();
 const emit = defineEmits<DashboardThemeEmits>();
 
 const { t, formatDate, formatRelative } = injectI18n();
-const { enabled: remoteIcons } = useRemoteIcons();
 const activeTab = ref<'blogs' | 'posts'>('blogs');
 
 const update = (field: BlogFormField, event: Event) =>
     emit('updateForm', field, (event.target as HTMLInputElement).value);
-
-const getFaviconUrl = (url: string): string => {
-    let domain = url;
-    try {
-        domain = new URL(url.startsWith('http') ? url : `https://${url}`).hostname;
-    } catch {
-        // Keep the stored value when it is not a valid URL.
-    }
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
-};
-
-const hideImage = (event: Event) => {
-    (event.target as HTMLElement).style.display = 'none';
-};
 </script>
 
 <template>
@@ -282,24 +266,15 @@ const hideImage = (event: Event) => {
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                         <!-- Identificação do Blog com Ícone em Selo de Alto Contraste -->
                         <div class="flex items-start gap-3.5 min-w-0">
-                            <!-- Moldura com Fundo Claro e Borda Definida para Ícones Escuros / Transparentes -->
                             <div
                                 class="relative w-11 h-11 rounded-lg border border-[#D5CEC2] dark:border-[#524B43] bg-white dark:bg-[#F5F2EB] p-1.5 flex items-center justify-center shrink-0 overflow-hidden shadow-xs ring-1 ring-black/5"
                             >
                                 <span
+                                    dusk="blog-initial"
                                     class="font-serif text-lg font-bold text-[#2C2825] select-none"
                                 >
                                     {{ blog.title ? blog.title.charAt(0).toUpperCase() : 'B' }}
                                 </span>
-                                <img
-                                    v-if="remoteIcons"
-                                    :src="getFaviconUrl(blog.url)"
-                                    :alt="blog.title"
-                                    class="absolute inset-0 w-full h-full object-contain p-1.5 rounded-lg"
-                                    loading="lazy"
-                                    referrerpolicy="no-referrer"
-                                    @error="hideImage"
-                                />
                             </div>
 
                             <div class="min-w-0 flex-1">
@@ -442,7 +417,6 @@ const hideImage = (event: Event) => {
                     class="bg-white dark:bg-[#1C1A18] border border-[#E4DFD5] dark:border-[#2D2A26] p-5 transition hover:border-[#D5CEC2] dark:hover:border-[#403B35] flex items-start justify-between gap-4"
                 >
                     <div class="flex items-start gap-3 min-w-0">
-                        <!-- Mini Favicon do Blog no Artigo com Fundo em Alto Contraste -->
                         <div
                             v-if="post.blog"
                             class="relative w-6 h-6 rounded border border-[#D5CEC2] dark:border-[#524B43] bg-white dark:bg-[#F5F2EB] p-0.5 flex items-center justify-center shrink-0 mt-0.5 overflow-hidden shadow-2xs"
@@ -452,15 +426,6 @@ const hideImage = (event: Event) => {
                             >
                                 {{ post.blog.title.charAt(0).toUpperCase() }}
                             </span>
-                            <img
-                                v-if="remoteIcons"
-                                :src="getFaviconUrl(post.blog.url)"
-                                :alt="post.blog.title"
-                                class="absolute inset-0 w-full h-full object-contain p-0.5 rounded"
-                                loading="lazy"
-                                referrerpolicy="no-referrer"
-                                @error="hideImage"
-                            />
                         </div>
 
                         <div class="min-w-0">

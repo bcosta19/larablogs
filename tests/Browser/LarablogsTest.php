@@ -110,15 +110,13 @@ test('theme selection applies immediately and survives a reload', function () {
     });
 });
 
-test('site icons are not requested from Google unless enabled', function () {
+test('editorial identifies subscribed blogs without requesting remote icons', function () {
     $this->browse(function (Browser $browser) {
-        $browser->visit('/')->script("localStorage.removeItem('larablogs_remote_icons'); localStorage.removeItem('larablogs_theme')");
+        $browser->visit('/')->script("localStorage.removeItem('larablogs_theme')");
         $browser->refresh()
             ->waitForText('Reader fixture')
-            ->assertMissing('img[src^="https://www.google.com/"]')
-            ->click('@design-menu')
-            ->click('@design-submenu')
-            ->assertNotChecked('@remote-icons');
+            ->assertSeeIn('@blog-initial', 'O')
+            ->assertMissing('img[src^="https://www.google.com/"]');
     });
 });
 

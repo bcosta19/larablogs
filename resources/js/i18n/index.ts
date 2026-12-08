@@ -90,9 +90,6 @@ export const translations = {
             choose: 'Escolher tema',
             light: 'Tema Claro',
             dark: 'Tema Escuro',
-            remote_icons: 'Ícones dos sites',
-            remote_icons_help:
-                'Busca os ícones no Google, que passa a ver os domínios dos seus blogs.',
         },
         stats: {
             active: 'Ativos',
@@ -229,9 +226,6 @@ export const translations = {
             choose: 'Choose theme',
             light: 'Light Mode',
             dark: 'Dark Mode',
-            remote_icons: 'Site icons',
-            remote_icons_help:
-                'Fetches icons from Google, which then sees the domains of your blogs.',
         },
         stats: {
             active: 'Active',
@@ -367,9 +361,6 @@ export const translations = {
             choose: 'Elegir tema',
             light: 'Modo Claro',
             dark: 'Modo Oscuro',
-            remote_icons: 'Iconos de los sitios',
-            remote_icons_help:
-                'Obtiene los iconos de Google, que entonces ve los dominios de tus blogs.',
         },
         stats: {
             active: 'Activos',
@@ -506,9 +497,6 @@ export const translations = {
             choose: 'Choisir un thème',
             light: 'Mode Clair',
             dark: 'Mode Sombre',
-            remote_icons: 'Icônes des sites',
-            remote_icons_help:
-                'Récupère les icônes auprès de Google, qui voit alors les domaines de vos blogs.',
         },
         stats: {
             active: 'Actifs',
@@ -646,9 +634,6 @@ export const translations = {
             choose: 'Design wählen',
             light: 'Heller Modus',
             dark: 'Dunkler Modus',
-            remote_icons: 'Website-Symbole',
-            remote_icons_help:
-                'Lädt die Symbole von Google, das dann die Domains Ihrer Blogs sieht.',
         },
         stats: {
             active: 'Aktiv',

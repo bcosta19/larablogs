@@ -41,7 +41,9 @@ return [
             'busy_timeout' => env('DB_BUSY_TIMEOUT', 5000),
             'journal_mode' => env('DB_JOURNAL_MODE'),
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Take the write lock at BEGIN so busy_timeout applies; a DEFERRED read that later
+            // writes fails at once with SQLITE_BUSY when web, worker and scheduler share the file.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

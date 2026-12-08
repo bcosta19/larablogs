@@ -30,7 +30,7 @@ Basta colar a URL de qualquer blog ou feed RSS para acompanhar novas postagens e
   <img src="docs/screenshots/larablogs-posts.png" alt="Larablogs - Aba de Últimos Artigos Detectados" width="100%">
 </p>
 
-*Aba de Artigos Recentes — identificação visual imediata pelo favicon do blog de origem e status de notificação enviada.*
+*Aba de Artigos Recentes — confira o blog de origem e o status da notificação de cada artigo.*
 
 <p align="center">
   <img src="docs/screenshots/larablogs-light.png" alt="Larablogs em Tema Claro (Papel Marfim Editorial)" width="100%">
@@ -47,9 +47,8 @@ Basta colar a URL de qualquer blog ou feed RSS para acompanhar novas postagens e
 | **Descoberta Inteligente** | Insira apenas a URL principal do blog (ex.: `https://laravel-news.com`); o sistema localiza automaticamente as tags RSS/Atom no HTML ou rotas comuns (`/feed`, `/rss`, `/atom.xml`). |
 | **Linha de Base Anti-Spam** | Ao cadastrar um blog, os artigos já existentes são arquivados como baseline sem disparar e-mails retroativos. Apenas novos artigos após o cadastro geram alertas. |
 | **Design Editorial** | Tipografia clássica de jornal e boletim periódico com modo escuro nativo (*Midnight Editorial*) e alternância instantânea para modo claro com persistência em `localStorage`. |
-| **Selos de Alto Contraste** | Molduras de alto contraste para logotipos e favicons garantem nitidez mesmo quando o ícone do site for preto ou tiver fundo transparente. |
 | **Multi-idioma (i18n)** | Suporte completo a 5 idiomas no cabeçalho: 🇧🇷 Português, 🇺🇸 English, 🇪🇸 Español, 🇫🇷 Français e 🇩🇪 Deutsch, com datas e tempos relativos formatados de acordo com o idioma. |
-| **Notificação Direta (Zero-Queue)** | Envio síncrono das notificações por e-mail no próprio processo da checagem, sem necessidade obrigatória de workers ou filas adicionais. |
+| **Alertas por e-mail** | Novos artigos entram na fila do SQLite. O worker tenta reenviar os alertas e o painel sinaliza falhas de entrega. Não precisa de Redis. |
 | **Controle Individual** | Verificação sob demanda via botão (*Check now*), pausa/retomada de monitoramento e exclusão com confirmação. |
 
 ---
@@ -107,7 +106,7 @@ Execute os testes de navegador com `composer run dusk`. Eles usam banco temporá
 
 No menu de navegação, abra E-mail e informe a chave de API do Resend e o endereço remetente. A configuração exige autenticação na conta privada. Guarde a `APP_KEY` do Laravel: ela criptografa a chave do Resend no banco, e alterá-la impede a leitura dessa chave. Use uma chave do Resend restrita a envio.
 
-Para envio geral, use um remetente de domínio verificado. `onboarding@resend.dev` é para teste e só envia ao e-mail associado à conta Resend. Após salvar, use o formulário de teste com seu endereço. Ele coloca o envio na fila; mantenha `php artisan queue:work database` em execução para processá-la. O job tenta enviar até três vezes; consulte `php artisan queue:failed` em caso de falha. A inclusão na fila não comprova a entrega. Mantenha o agendador abaixo ativo para verificar os feeds. Falhas das notificações de artigos são registradas e não são repetidas automaticamente.
+Para envio geral, use um remetente de domínio verificado. `onboarding@resend.dev` só envia ao endereço associado à sua conta Resend. Após salvar, use o formulário de teste. E-mails de teste e alertas de artigos entram na fila: mantenha `php artisan queue:work database` em execução. Cada envio tem até três tentativas; se ainda falhar, consulte o painel e `php artisan queue:failed`. Estar na fila não comprova a entrega.
 
 ## Verificação em segundo plano
 

@@ -7,6 +7,8 @@
 node_modules
 vendor
 database/*.sqlite*
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
 public/hot
 public/build
 storage/logs/*

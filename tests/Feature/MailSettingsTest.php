@@ -92,6 +92,16 @@ test('the queued test sends and sanitizes failures', function () {
         ->toThrow(RuntimeException::class, 'Falha ao enviar o e-mail de teste.');
 });
 
+test('a retried test that was already sent does not send again', function () {
+    DB::table('mail_test_results')->insert(['id' => 'sent-result', 'status' => 'sent', 'created_at' => now(), 'updated_at' => now()]);
+    $service = Mockery::mock(MailSettings::class);
+    $service->shouldNotReceive('sendTest');
+
+    (new SendMailTest('recipient@example.com', 'sent-result'))->handle($service);
+
+    expect(DB::table('mail_test_results')->value('status'))->toBe('sent');
+});
+
 test('test email requires a saved configuration and an authenticated owner', function () {
     $this->post('/settings/mail/test', ['recipient' => 'recipient@example.com'])
         ->assertSessionHasErrorsIn('mailTest', ['recipient']);

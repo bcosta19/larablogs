@@ -45,8 +45,22 @@ test('unauthenticated requests cannot change mail settings', function () {
 
 test('invalid input never flashes the api key', function () {
     $this->post('/settings/mail', ['provider' => 'resend', 'api_key' => 'test-secret-key', 'from_address' => 'invalid'])
-        ->assertSessionHasErrorsIn('mailSettings', ['from_address'])
+        ->assertSessionHasErrorsIn('mailSettings', ['from_address' => 'mail.invalid_from'])
         ->assertSessionMissing('_old_input.api_key');
+});
+
+test('invalid test requests report translated keys in the test error bag', function () {
+    $this->post('/settings/mail/test', ['recipient' => 'invalid', 'locale' => 'xx'])
+        ->assertSessionHasErrorsIn('mailTest', ['recipient' => 'mail.invalid_recipient', 'locale']);
+    expect(DB::table('mail_test_results')->count())->toBe(0);
+});
+
+test('only the owner can change mail settings or queue a test', function () {
+    $this->actingAs(User::factory()->create(['is_owner' => false]));
+
+    $this->post('/settings/mail', ['provider' => 'resend', 'api_key' => 'test-secret-key', 'from_address' => 'reader@example.com'])->assertForbidden();
+    $this->post('/settings/mail/test', ['recipient' => 'recipient@example.com'])->assertForbidden();
+    expect(MailSetting::count())->toBe(0);
 });
 
 test('a saved configuration queues a test for the specified recipient', function () {

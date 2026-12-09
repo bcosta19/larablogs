@@ -186,6 +186,30 @@ test('repeated checks queue and deliver a new post only once', function () {
     expect(BlogPost::where('guid', 'guid-67890')->firstOrFail()->notified_at)->not->toBeNull();
 });
 
+test('a truncated legacy ID shared by several items stays with the article it was archived for', function () {
+    Notification::fake();
+    $blog = Blog::create([
+        'title' => 'Tech Blog Exemplo', 'url' => 'https://techblog.exemplo.com', 'feed_url' => 'https://techblog.exemplo.com/feed.xml',
+        'notify_email' => 'leitor@exemplo.com', 'is_active' => true, 'baselined_at' => now(),
+    ]);
+    $prefix = str_repeat('x', 250);
+    $archived = BlogPost::create([
+        'blog_id' => $blog->id, 'guid' => $prefix, 'title' => 'Second', 'url' => 'https://techblog.exemplo.com/second', 'notified_at' => now()->subDay(),
+    ]);
+    $feed = <<<XML
+    <rss version="2.0"><channel><title>Tech Blog Exemplo</title>
+      <item><title>First</title><link>https://techblog.exemplo.com/first</link><guid>{$prefix}a</guid></item>
+      <item><title>Second</title><link>https://techblog.exemplo.com/second</link><guid>{$prefix}b</guid></item>
+    </channel></rss>
+    XML;
+    Http::fake(['https://techblog.exemplo.com/feed.xml' => Http::response($feed, 200, ['Content-Type' => 'application/rss+xml'])]);
+
+    expect(app(FeedService::class)->checkBlog($blog))->toBe(1)
+        ->and($archived->fresh()->guid)->toBe('sha256:'.hash('sha256', "{$prefix}b"))
+        ->and($archived->fresh()->notified_at)->not->toBeNull()
+        ->and(BlogPost::where('guid', 'sha256:'.hash('sha256', "{$prefix}a"))->firstOrFail()->url)->toBe('https://techblog.exemplo.com/first');
+});
+
 test('can toggle blog active status', function () {
     $blog = Blog::create([
         'title' => 'Blog Ativo',

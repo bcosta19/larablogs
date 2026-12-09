@@ -130,11 +130,17 @@ class FeedService
                 }
                 $shouldNotify = $current->baselined_at !== null && $current->is_active;
                 $newPosts = 0;
+                $legacyShares = array_count_values(array_filter(array_column($parsed['items'], 'legacy_guid')));
 
                 foreach ($parsed['items'] as $item) {
                     // Adopt the archived row once when an older parser truncated or derived its ID.
                     if ($item['legacy_guid'] !== null && ! $current->posts()->where('guid', $item['guid'])->exists()) {
-                        $current->posts()->where('guid', $item['legacy_guid'])->update(['guid' => $item['guid']]);
+                        $legacy = $current->posts()->where('guid', $item['legacy_guid']);
+                        // Several items can share one truncated ID; only the one with the archived link may adopt it.
+                        if ($legacyShares[$item['legacy_guid']] > 1) {
+                            $legacy->where('url', $item['url']);
+                        }
+                        $legacy->update(['guid' => $item['guid']]);
                     }
                     $post = $current->posts()->firstOrCreate(['guid' => $item['guid']], [
                         'title' => $item['title'],

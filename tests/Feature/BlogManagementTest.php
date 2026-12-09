@@ -8,9 +8,11 @@ use App\Notifications\NewBlogPostNotification;
 use App\Services\FeedService;
 use App\Services\MailSettings;
 use App\Services\PublicArticleUrl;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -208,6 +210,32 @@ test('a truncated legacy ID shared by several items stays with the article it wa
         ->and($archived->fresh()->guid)->toBe('sha256:'.hash('sha256', "{$prefix}b"))
         ->and($archived->fresh()->notified_at)->not->toBeNull()
         ->and(BlogPost::where('guid', 'sha256:'.hash('sha256', "{$prefix}a"))->firstOrFail()->url)->toBe('https://techblog.exemplo.com/first');
+});
+
+test('a queue on another database connection is refused before anything is recorded', function () use ($sampleRss) {
+    config([
+        'database.connections.other' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
+        'queue.connections.database.connection' => 'other',
+    ]);
+    Schema::connection('other')->create('jobs', function (Blueprint $table) {
+        $table->id();
+        $table->string('queue')->index();
+        $table->longText('payload');
+        $table->unsignedTinyInteger('attempts');
+        $table->unsignedInteger('reserved_at')->nullable();
+        $table->unsignedInteger('available_at');
+        $table->unsignedInteger('created_at');
+    });
+    $blog = Blog::create([
+        'title' => 'Tech Blog Exemplo', 'url' => 'https://techblog.exemplo.com', 'feed_url' => 'https://techblog.exemplo.com/feed.xml',
+        'notify_email' => 'leitor@exemplo.com', 'is_active' => true, 'baselined_at' => now(),
+    ]);
+    Http::fake(['https://techblog.exemplo.com/feed.xml' => Http::response($sampleRss, 200, ['Content-Type' => 'application/rss+xml'])]);
+
+    expect(fn () => app(FeedService::class)->checkBlog($blog))->toThrow(LogicException::class)
+        ->and(BlogPost::count())->toBe(0)
+        ->and(DB::table('jobs')->count())->toBe(0);
+    Http::assertNothingSent();
 });
 
 test('can toggle blog active status', function () {

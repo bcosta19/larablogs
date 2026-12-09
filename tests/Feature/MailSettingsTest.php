@@ -4,9 +4,11 @@ use App\Jobs\SendMailTest;
 use App\Models\MailSetting;
 use App\Models\User;
 use App\Services\MailSettings;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -55,6 +57,28 @@ test('a saved configuration queues a test for the specified recipient', function
         ->assertSessionHas('mail_test_id');
 
     Queue::assertPushed(SendMailTest::class, fn (SendMailTest $job) => $job->recipient === 'recipient@example.com' && $job->connection === 'database');
+});
+
+test('a test is not queued when the queue uses another database connection', function () {
+    MailSetting::create(['provider' => 'resend', 'api_key' => 'test-secret-key', 'from_address' => 'onboarding@resend.dev']);
+    config([
+        'database.connections.other' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
+        'queue.connections.database.connection' => 'other',
+    ]);
+    Schema::connection('other')->create('jobs', function (Blueprint $table) {
+        $table->id();
+        $table->string('queue')->index();
+        $table->longText('payload');
+        $table->unsignedTinyInteger('attempts');
+        $table->unsignedInteger('reserved_at')->nullable();
+        $table->unsignedInteger('available_at');
+        $table->unsignedInteger('created_at');
+    });
+
+    $this->post('/settings/mail/test', ['recipient' => 'recipient@example.com'])
+        ->assertSessionHasErrorsIn('mailTest', ['recipient' => 'mail.queue_error']);
+    expect(DB::table('mail_test_results')->count())->toBe(0)
+        ->and(DB::table('jobs')->count())->toBe(0);
 });
 
 test('the queued test sends and sanitizes failures', function () {

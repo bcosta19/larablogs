@@ -118,6 +118,8 @@ class FeedService
 
     public function checkBlog(Blog $blog): int
     {
+        TransactionalQueue::ensureSharesConnection($blog->getConnection());
+
         try {
             $download = $this->download($blog->feed_url, PublicHttp::now() + 15);
             $parsed = $this->parser->parse($download['response']->body(), $download['url']);

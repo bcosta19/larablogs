@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendMailTest;
 use App\Models\MailSetting;
+use App\Services\TransactionalQueue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class MailSettingsController extends Controller
         }
         $resultId = (string) Str::uuid();
         try {
+            TransactionalQueue::ensureSharesConnection(DB::connection());
             DB::transaction(function () use ($validator, $resultId): void {
                 DB::table('mail_test_results')->insert(['id' => $resultId, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
                 SendMailTest::dispatch($validator->validated()['recipient'], $resultId, $validator->validated()['locale'] ?? 'en')->onConnection('database');

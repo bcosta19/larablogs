@@ -19,6 +19,11 @@ func check(ctx context.Context, cfg config.Config, database *db.DB, args []strin
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	// The Go tables (go_jobs) may be missing on a database the Laravel app migrated.
+	if _, err := database.Migrate(ctx); err != nil {
+		fmt.Fprintln(stderr, "migrate:", err)
+		return 1
+	}
 	a, err := app.New(cfg, database)
 	if err != nil {
 		fmt.Fprintln(stderr, err)

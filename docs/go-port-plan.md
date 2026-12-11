@@ -22,6 +22,11 @@ gerados estão em dia. As fases 7 (corte no homelab) e 8 (remover o Laravel e re
 GitHub) **não foram executadas**: mexem em produção e no GitHub e são difíceis de desfazer. Seguem
 descritas abaixo para quando o dono decidir.
 
+Paridade do `check` validada numa cópia do banco local de desenvolvimento (4 feeds reais): PHP e Go
+encontraram os mesmos 35 posts (GUID, título, URL e data idênticos) e enfileiraram 35 alertas cada um.
+Depois, o Go sobre o banco verificado pelo PHP, e o PHP sobre o banco verificado pelo Go, encontraram
+0 posts novos. Ainda falta repetir isso numa cópia do banco de produção, no corte.
+
 Medido localmente, num banco novo: imagem de 32,5 MB e container ocioso com ~6 MB de memória. A
 comparação com a stack PHP no homelab fica para a fase 7.
 

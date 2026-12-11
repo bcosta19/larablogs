@@ -89,3 +89,31 @@ func TestAccountBootstrapValidates(t *testing.T) {
 		t.Fatalf("got %d %s", code, stderr)
 	}
 }
+
+// A database migrated only by Laravel lacks go_jobs; check must add it before queueing alerts.
+func TestCheckMigratesALaravelDatabase(t *testing.T) {
+	path := testEnv(t)
+	d, err := db.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := os.ReadFile("../../internal/db/testdata/laravel-schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.W.Exec(string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	d.Close()
+
+	code, out, errOut := runCLI(t, "", "check")
+	if code != 0 || !strings.Contains(out, "Nenhum blog ativo encontrado para verificar.") {
+		t.Fatalf("check: %d %q %q", code, out, errOut)
+	}
+	d, _ = db.Open(path)
+	defer d.Close()
+	var n int
+	if err := d.R.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE name = 'go_jobs'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("go_jobs missing: %v", err)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -257,6 +258,12 @@ func nodeText(n *html.Node) string {
 func (s *Service) Check(ctx context.Context, blog store.Blog, l i18n.Locale) (int, error) {
 	n, err := s.check(ctx, blog)
 	if err != nil {
+		var fe *Error
+		if !errors.As(err, &fe) {
+			// Not a feed problem (database, queue...): the owner only sees the generic message,
+			// so keep the cause in the log.
+			slog.Error("feed check failed", "blog_id", blog.ID, "error", err)
+		}
 		if rerr := store.RecordCheckFailure(context.WithoutCancel(ctx), s.DB.W, blog.ID, Message(l, err)); rerr != nil {
 			return 0, errors.Join(err, rerr)
 		}

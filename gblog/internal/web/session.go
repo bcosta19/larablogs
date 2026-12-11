@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"sync"
 	"time"
@@ -45,7 +44,6 @@ type Session struct {
 
 	mu        sync.Mutex
 	committed bool
-	destroyed bool
 }
 
 type sessionStore struct {
@@ -207,16 +205,6 @@ func (s *sessionStore) cookie(value string, maxAge int) *http.Cookie {
 func (s *sessionStore) purgeExpired(ctx context.Context) error {
 	_, err := s.db.W.ExecContext(ctx, `DELETE FROM go_sessions WHERE expires_at <= ?`, s.now().Unix())
 	return err
-}
-
-type sessionKey struct{}
-
-func sessionFrom(r *http.Request) *Session {
-	s, _ := r.Context().Value(sessionKey{}).(*Session)
-	if s == nil {
-		panic(errors.New("web: no session in request context"))
-	}
-	return s
 }
 
 // committingWriter saves the session right before the first header or body byte is written.

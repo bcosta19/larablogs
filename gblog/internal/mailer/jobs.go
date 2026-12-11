@@ -20,6 +20,7 @@ const KindMailTest = "send_mail_test"
 // because they may contain addresses or provider responses.
 const DeliveryFailed = "Article notification could not be delivered."
 
+//lint:ignore ST1005 the text is shown to the owner and must match what the Laravel app stored
 var errDelivery = errors.New(DeliveryFailed)
 
 type MailTestPayload struct {

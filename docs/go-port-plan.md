@@ -14,6 +14,49 @@ Princípios:
    em produção. O Laravel é a referência de comportamento até o corte. Depois o Go sobe para a raiz e o
    repo é renomeado (fase 8).
 
+## Estado (2026-12-11)
+
+Fases 0 a 6 feitas no branch `feat/gblog`, em commits pequenos, com `gblog/bin/ci` passando: gofmt,
+vet, staticcheck, govulncheck, `go test -race`, testes de navegador e checagem de que o templ e o CSS
+gerados estão em dia. As fases 7 (corte no homelab) e 8 (remover o Laravel e renomear o repo no
+GitHub) **não foram executadas**: mexem em produção e no GitHub e são difíceis de desfazer. Seguem
+descritas abaixo para quando o dono decidir.
+
+Medido localmente, num banco novo: imagem de 32,5 MB e container ocioso com ~6 MB de memória. A
+comparação com a stack PHP no homelab fica para a fase 7.
+
+### O que mudou em relação ao plano
+
+- **Sem `sqlc`, `goose` e `scs`.** São poucas queries, então o SQL é escrito à mão em
+  `internal/store`. As migrations são próprias, embutidas em `internal/db/migrations` e controladas
+  pela tabela `gblog_migrations`; a baseline detecta o schema do Laravel e recusa um schema
+  desatualizado. As sessões também são próprias: tabela `go_sessions`, com o token guardado como
+  sha256, validade deslizante de 120 min, flash, erros por "bag" e old input.
+- **Sem `goquery`.** A descoberta e o leitor usam `golang.org/x/net/html` diretamente. O parser de
+  feed usa um DOM mínimo sobre `encoding/xml`.
+- **Pacotes:** `internal/mailer` (não `mail`). O scheduler fica em `internal/app`, os estáticos em
+  `internal/web/static`, a entrada do Tailwind em `gblog/web/app.css` e os golden em
+  `internal/feed/testdata`. O corpo HTML do e-mail usa `html/template`.
+- **Configuração:** `GBLOG_LISTEN`, `GBLOG_SECURE_COOKIES`, `DB_DATABASE`, `APP_LOCALE`. Não existem
+  `LISTEN_ADDR` nem `MAIL_MAILER`: fora de produção e sem configuração salva, o e-mail vai para o log.
+- **Rotas:** formulários HTML só fazem GET e POST. Por isso `PUT /account/password`,
+  `PATCH /blogs/{id}/toggle` e `DELETE /blogs/{id}` viraram `POST /account/password`,
+  `POST /blogs/{id}/toggle` e `POST /blogs/{id}/delete`. `GET /settings/mail/test/{id}` devolve um
+  fragmento HTML para o polling do htmx e JSON quando o cliente pede `Accept: application/json`.
+- **Estado na URL em vez de JS:** aba (`?tab=posts`), tamanho da fonte do leitor (`?size=`) e teste de
+  e-mail acompanhado (`?mail_test=<id>#mail`). As sugestões de feed enviam o formulário por GET e
+  mantêm o que já foi digitado.
+- **Preferências:** cookies `gblog_locale` (com o `larablogs_locale` antigo como alternativa),
+  `gblog_theme` e `gblog_theme_mode`. O modo escuro é o padrão, como no Vue.
+- **Seletores de teste:** `dusk="..."` virou `data-test="..."`.
+- **Build:** os `*_templ.go` e o `app.css` gerados ficam no git (o `bin/ci` falha se estiverem
+  velhos). O Dockerfile precisa só do Go, e o runtime é `distroless/static-debian12` com UID/GID
+  1000, como os containers PHP. O `gblog serve` aplica as migrations ao subir.
+- **Testes de navegador:** o `LarablogsTest.php` tem 13 testes, não 26. Os 13 foram portados para
+  `chromedp`, mais um de remoção com confirmação e um com JavaScript desligado
+  (`go test -tags browser ./internal/web/`).
+- **Fora do port:** o `DatabaseSeeder` (assinaturas de exemplo para desenvolvimento).
+
 ---
 
 ## 1. Decisões
@@ -214,7 +257,7 @@ htmx. Port dos testes Feature (Auth 7, BlogManagement 15, MailSettings 13, Reade
 `httptest`, que verificam status, redirects e trechos do HTML.
 
 **Fase 5: temas restantes e testes de navegador.** Bento, Linear, NeoBrutalism e Terminal, um por
-commit. Port dos 26 testes do `LarablogsTest.php` para `chromedp` (fluxos reais: cadastrar blog, pausar,
+commit. Port dos testes do `LarablogsTest.php` (13) para `chromedp` (fluxos reais: cadastrar blog, pausar,
 remover, trocar tema/idioma, e-mail de teste, leitor). Testes com e sem JS (htmx desligado) para o que
 depende de polling.
 

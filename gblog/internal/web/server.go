@@ -76,8 +76,6 @@ type handler func(http.ResponseWriter, *http.Request, *state)
 
 type stateKey struct{}
 
-func stateFrom(r *http.Request) *state { return r.Context().Value(stateKey{}).(*state) }
-
 func (s *Server) routes() http.Handler {
 	mux := http.NewServeMux()
 

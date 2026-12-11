@@ -1,0 +1,7 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": "Malformed feed XML.",
+    "title": "",
+    "website_url": "",
+    "items": []
+}

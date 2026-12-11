@@ -1,0 +1,15 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": null,
+    "title": "Café",
+    "website_url": "https://blog.example.com/",
+    "items": [
+        {
+            "guid": "https://blog.example.com/notícia",
+            "legacy_guid": null,
+            "title": "Notícia",
+            "url": "https://blog.example.com/not%C3%ADcia",
+            "published_at": "2003-06-16T11:00:00Z"
+        }
+    ]
+}

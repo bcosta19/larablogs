@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>  Example Blog  </title>
+    <link>https://Blog.Example.com:443/</link>
+    <atom:link href="https://blog.example.com/feed" rel="self"/>
+    <item>
+      <title>With guid</title>
+      <link>https://blog.example.com/posts/1#comments</link>
+      <guid isPermaLink="false">post-1</guid>
+      <pubDate>Tue, 10 Jun 2003 04:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Link only, numeric zone</title>
+      <link> /posts/2 </link>
+      <pubDate>Wed, 11 Jun 2003 09:30:00 -0300</pubDate>
+    </item>
+    <item>
+      <title>dc:date only</title>
+      <link>https://blog.example.com/posts/3</link>
+      <dc:date>2003-06-12T08:00:00+02:00</dc:date>
+    </item>
+    <item>
+      <title>Named zone EST</title>
+      <guid>https://blog.example.com/?p=4</guid>
+      <pubDate>Thu, 12 Jun 2003 10:00:00 EST</pubDate>
+    </item>
+    <item>
+      <title>No id, no link</title>
+      <description>Body &amp; more</description>
+      <pubDate>Fri, 13 Jun 2003 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title></title>
+      <link>https://blog.example.com/skipped</link>
+    </item>
+    <item>
+      <title>Guid zero</title>
+      <guid>0</guid>
+      <link>https://blog.example.com/zero</link>
+    </item>
+    <item>
+      <title>Bad date</title>
+      <link>https://blog.example.com/bad-date</link>
+      <pubDate>not a date</pubDate>
+    </item>
+    <item>
+      <title><![CDATA[CDATA <b>title</b>]]></title>
+      <link>https://blog.example.com/cdata?a=1&amp;b=two words</link>
+      <pubDate>Sat, 14 Jun 2003 7:05:00 PDT</pubDate>
+    </item>
+    <item>
+      <title>Date only</title>
+      <link>https://blog.example.com/date-only</link>
+      <pubDate>2003-06-15</pubDate>
+    </item>
+    <item>
+      <title>   Spaced title with nbsp&#160;</title>
+      <link>https://blog.example.com/spaced</link>
+    </item>
+  </channel>
+</rss>

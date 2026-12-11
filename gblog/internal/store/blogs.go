@@ -99,14 +99,13 @@ func RecordCheckFailure(ctx context.Context, q Q, id int64, message string) erro
 	return err
 }
 
-// RecordCheckSuccess keeps an existing title and baseline, as the Laravel checkBlog does.
-func RecordCheckSuccess(ctx context.Context, q Q, id int64, feedTitle string) error {
+// RecordCheckSuccess stores the title (the caller keeps an existing one), sets the baseline
+// once and clears the last error.
+func RecordCheckSuccess(ctx context.Context, q Q, id int64, title string) error {
 	now := lc.Now()
-	_, err := q.ExecContext(ctx, `UPDATE blogs SET
-			title = CASE WHEN title = '' THEN ? ELSE title END,
-			baselined_at = COALESCE(baselined_at, ?),
+	_, err := q.ExecContext(ctx, `UPDATE blogs SET title = ?, baselined_at = COALESCE(baselined_at, ?),
 			last_checked_at = ?, last_error = NULL, updated_at = ?
-		WHERE id = ?`, feedTitle, now, now, now, id)
+		WHERE id = ?`, title, now, now, now, id)
 	return err
 }
 

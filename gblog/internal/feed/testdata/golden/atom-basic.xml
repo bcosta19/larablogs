@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://blog.example.com/root/">
+  <title type="text">Atom Blog</title>
+  <link rel="self" href="https://blog.example.com/atom.xml"/>
+  <link href="./"/>
+  <entry>
+    <title>Atom entry</title>
+    <id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>
+    <link rel="alternate" href="posts/a"/>
+    <published>2003-12-13T18:30:02Z</published>
+    <updated>2003-12-14T18:30:02Z</updated>
+  </entry>
+  <entry xml:base="https://other.example.org/sub/">
+    <title>Entry base</title>
+    <link rel="edit" href="/edit/b"/>
+    <link href="b.html"/>
+    <updated>2003-12-13T18:30:02.25+01:00</updated>
+  </entry>
+  <entry>
+    <title>No link, http id</title>
+    <id>https://blog.example.com/c</id>
+    <updated>2003-12-15T10:00:00-05:00</updated>
+  </entry>
+  <entry>
+    <title>Nothing</title>
+    <summary>Summary text</summary>
+  </entry>
+  <entry>
+    <title>Content only</title>
+    <content type="html">&lt;p&gt;Hi&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Relative id</title>
+    <id>/relative/id</id>
+  </entry>
+</feed>

@@ -1,0 +1,50 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": null,
+    "title": "Atom Blog",
+    "website_url": "https://blog.example.com/root/",
+    "items": [
+        {
+            "guid": "urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a",
+            "legacy_guid": null,
+            "title": "Atom entry",
+            "url": "https://blog.example.com/root/posts/a",
+            "published_at": "2003-12-13T18:30:02Z"
+        },
+        {
+            "guid": "b.html",
+            "legacy_guid": null,
+            "title": "Entry base",
+            "url": "https://other.example.org/sub/b.html",
+            "published_at": "2003-12-13T17:30:02Z"
+        },
+        {
+            "guid": "https://blog.example.com/c",
+            "legacy_guid": null,
+            "title": "No link, http id",
+            "url": "https://blog.example.com/c",
+            "published_at": "2003-12-15T15:00:00Z"
+        },
+        {
+            "guid": "sha256:7f64bccc5820fbb82931de41a6f40a4118af4700605482361f37c7b1e06f9236",
+            "legacy_guid": "f80a4ad87fee7c9fdc19b7769495fdb5",
+            "title": "Nothing",
+            "url": "https://blog.example.com/root/",
+            "published_at": null
+        },
+        {
+            "guid": "sha256:b94707534b7553f4768a61b7084663de432ea01d5ab3261fba1805ea07dbd43c",
+            "legacy_guid": "5b89bfd1eed5586884174c2962fd8384",
+            "title": "Content only",
+            "url": "https://blog.example.com/root/",
+            "published_at": null
+        },
+        {
+            "guid": "/relative/id",
+            "legacy_guid": null,
+            "title": "Relative id",
+            "url": "https://blog.example.com/root/",
+            "published_at": null
+        }
+    ]
+}

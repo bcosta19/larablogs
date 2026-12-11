@@ -1,0 +1,78 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": null,
+    "title": "Dates",
+    "website_url": "",
+    "items": [
+        {
+            "guid": "https://e.example.com/1",
+            "legacy_guid": null,
+            "title": "d1",
+            "url": "https://e.example.com/1",
+            "published_at": null
+        },
+        {
+            "guid": "https://e.example.com/2",
+            "legacy_guid": null,
+            "title": "d2",
+            "url": "https://e.example.com/2",
+            "published_at": "2023-01-01T04:50:30Z"
+        },
+        {
+            "guid": "https://e.example.com/3",
+            "legacy_guid": null,
+            "title": "d3",
+            "url": "https://e.example.com/3",
+            "published_at": "2023-01-02T03:04:05Z"
+        },
+        {
+            "guid": "https://e.example.com/4",
+            "legacy_guid": null,
+            "title": "d4",
+            "url": "https://e.example.com/4",
+            "published_at": "2023-01-02T03:04:05Z"
+        },
+        {
+            "guid": "https://e.example.com/5",
+            "legacy_guid": null,
+            "title": "d5",
+            "url": "https://e.example.com/5",
+            "published_at": "2023-01-02T01:04:00Z"
+        },
+        {
+            "guid": "https://e.example.com/6",
+            "legacy_guid": null,
+            "title": "d6",
+            "url": "https://e.example.com/6",
+            "published_at": "2023-01-02T03:04:05Z"
+        },
+        {
+            "guid": "https://e.example.com/7",
+            "legacy_guid": null,
+            "title": "d7",
+            "url": "https://e.example.com/7",
+            "published_at": "2023-01-04T03:04:05Z"
+        },
+        {
+            "guid": "https://e.example.com/8",
+            "legacy_guid": null,
+            "title": "d8",
+            "url": "https://e.example.com/8",
+            "published_at": "2023-01-02T03:04:05Z"
+        },
+        {
+            "guid": "https://e.example.com/9",
+            "legacy_guid": null,
+            "title": "d9",
+            "url": "https://e.example.com/9",
+            "published_at": "2023-01-02T03:04:05Z"
+        },
+        {
+            "guid": "https://e.example.com/10",
+            "legacy_guid": null,
+            "title": "d10",
+            "url": "https://e.example.com/10",
+            "published_at": "2023-01-02T00:00:00Z"
+        }
+    ]
+}

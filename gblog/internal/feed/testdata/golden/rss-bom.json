@@ -1,0 +1,15 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": null,
+    "title": "BOM",
+    "website_url": "",
+    "items": [
+        {
+            "guid": "https://blog.example.com/bom",
+            "legacy_guid": null,
+            "title": "After BOM",
+            "url": "https://blog.example.com/bom",
+            "published_at": null
+        }
+    ]
+}

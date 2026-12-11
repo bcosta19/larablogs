@@ -2,4 +2,4 @@
 /tmp/
 /static/app.css
 *_templ.go.tmp
-/testdata/corpus/
+/internal/feed/testdata/corpus/

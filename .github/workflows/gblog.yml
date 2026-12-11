@@ -43,6 +43,11 @@ jobs:
           chmod +x "$RUNNER_TEMP/tailwindcss"
           echo "TAILWINDCSS=$RUNNER_TEMP/tailwindcss" >> "$GITHUB_ENV"
 
+      # Ubuntu's AppArmor blocks the unprivileged user namespaces Chrome's sandbox needs; allow
+      # them on the runner instead of running the browser with --no-sandbox.
+      - name: Allow the Chrome sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Quality, tests and browser tests
         run: bin/ci
         env:

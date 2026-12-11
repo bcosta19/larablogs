@@ -1,0 +1,5 @@
+/bin/gblog
+/tmp/
+/static/app.css
+*_templ.go.tmp
+/testdata/corpus/

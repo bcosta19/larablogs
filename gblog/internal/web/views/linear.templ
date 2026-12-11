@@ -68,8 +68,12 @@ templ Linear(d Dashboard) {
 					</div>
 					<div class="hidden sm:flex items-center gap-2 text-xs text-slate-400">
 						<span>{ d.T("form.suggestions") }</span>
-						<a href={ prefillURL("Laravel News", "https://laravel-news.com") } class="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/5 transition">Laravel News</a>
-						<a href={ prefillURL("Overreacted", "https://overreacted.io") } class="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/5 transition">Overreacted</a>
+						@suggest("laravel-news", "px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/5 transition") {
+								Laravel News
+							}
+						@suggest("overreacted", "px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/5 transition") {
+								Overreacted
+							}
 					</div>
 				</div>
 				@addBlogForm("space-y-4") {

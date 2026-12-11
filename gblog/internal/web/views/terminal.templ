@@ -94,8 +94,12 @@ templ Terminal(d Dashboard) {
 					<div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
 						<div class="flex items-center gap-2 text-[11px] text-[#64748B]">
 							<span>presets:</span>
-							<a href={ prefillURL("Laravel News", "https://laravel-news.com") } class="text-cyan-400 hover:underline" title="Laravel News">[ln]</a>
-							<a href={ prefillURL("Overreacted", "https://overreacted.io") } class="text-cyan-400 hover:underline" title="Overreacted">[ov]</a>
+							@suggest("laravel-news", "text-cyan-400 hover:underline") {
+								[ln]
+							}
+							@suggest("overreacted", "text-cyan-400 hover:underline") {
+								[ov]
+							}
 						</div>
 						<button data-test="submit-blog" type="submit" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded transition disabled:opacity-50 cursor-pointer">DISCOVER_AND_ATTACH</button>
 					</div>

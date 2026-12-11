@@ -280,7 +280,8 @@ func cookieValue(r *http.Request, name string) string {
 }
 
 func (s *Server) page(r *http.Request, st *state, title string) views.Page {
-	return views.Page{L: st.l, Title: title, Dark: cookieValue(r, themeModeCookie) == "dark", Back: r.URL.RequestURI()}
+	// Dark is the default palette; the owner can switch to light.
+	return views.Page{L: st.l, Title: title, Dark: cookieValue(r, themeModeCookie) != "light", Back: r.URL.RequestURI()}
 }
 
 func render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {

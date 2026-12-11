@@ -64,8 +64,12 @@ templ NeoBrutalism(d Dashboard) {
 					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
 						<div class="flex items-center gap-2 text-xs font-bold">
 							<span>{ d.T("form.suggestions") }</span>
-							<a href={ prefillURL("Laravel News", "https://laravel-news.com") } class="underline hover:bg-[#FEF08A] px-1">Laravel News</a>
-							<a href={ prefillURL("Overreacted", "https://overreacted.io") } class="underline hover:bg-[#FEF08A] px-1">Overreacted</a>
+							@suggest("laravel-news", "underline hover:bg-[#FEF08A] px-1") {
+								Laravel News
+							}
+							@suggest("overreacted", "underline hover:bg-[#FEF08A] px-1") {
+								Overreacted
+							}
 						</div>
 						<button data-test="submit-blog" type="submit" class="px-6 py-2.5 border-[2.5px] border-black bg-[#F43F5E] hover:bg-[#E11D48] text-white font-black text-xs uppercase tracking-wider shadow-[4px_4px_0px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_0px_#000] transition disabled:opacity-50 cursor-pointer">{ d.T("form.submit") }</button>
 					</div>

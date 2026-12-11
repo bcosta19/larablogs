@@ -59,10 +59,10 @@ templ Editorial(d Dashboard) {
 			}
 		</div>
 		<main class="max-w-4xl mx-auto px-6 py-6 space-y-10">
-			<section id="add-blog" class="bg-white dark:bg-[#1C1A18] border border-[#E4DFD5] dark:border-[#2D2A26] p-8 shadow-xs transition-colors duration-200">
+			<section class="bg-white dark:bg-[#1C1A18] border border-[#E4DFD5] dark:border-[#2D2A26] p-8 shadow-xs transition-colors duration-200">
 				<h2 class="text-xl font-normal text-[#1A1816] dark:text-[#F5F2EB] mb-1">{ d.T("form.title") }</h2>
 				<p class="text-xs font-sans text-[#756D63] dark:text-[#9C9488] mb-6">{ d.T("form.subtitle") }</p>
-				<form class="space-y-5 font-sans" method="post" action="/blogs" hx-swap="innerHTML show:none">
+				<form id="add-blog" class="space-y-5 font-sans" method="post" action="/blogs" hx-swap="innerHTML show:none">
 					<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
 						<div class="md:col-span-5">
 							<label for="blog-url" class="block text-xs font-bold uppercase tracking-wider text-[#544E46] dark:text-[#B5ADA3] mb-1">{ d.T("form.url_label") }</label>
@@ -86,11 +86,17 @@ templ Editorial(d Dashboard) {
 					<div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-[#EFEBE4] dark:border-[#2A2723]">
 						<div class="flex items-center gap-2 text-xs text-[#756D63] dark:text-[#9C9488]">
 							<span>{ d.T("form.suggestions") }</span>
-							<a data-test="suggest-laravel-news" href={ prefillURL("Laravel News", "https://laravel-news.com") } class="underline hover:text-[#1A1816] dark:hover:text-[#F5F2EB]">Laravel News</a>
+							@suggest("laravel-news", "underline hover:text-[#1A1816] dark:hover:text-[#F5F2EB]") {
+								Laravel News
+							}
 							<span>&bull;</span>
-							<a href={ prefillURL("Overreacted", "https://overreacted.io") } class="underline hover:text-[#1A1816] dark:hover:text-[#F5F2EB]">Overreacted</a>
+							@suggest("overreacted", "underline hover:text-[#1A1816] dark:hover:text-[#F5F2EB]") {
+								Overreacted
+							}
 							<span>&bull;</span>
-							<a href={ prefillURL("GitHub Blog", "https://github.blog") } class="underline hover:text-[#1A1816] dark:hover:text-[#F5F2EB]">GitHub Blog</a>
+							@suggest("github-blog", "underline hover:text-[#1A1816] dark:hover:text-[#F5F2EB]") {
+								GitHub Blog
+							}
 						</div>
 						<button data-test="submit-blog" type="submit" class="px-6 py-2.5 bg-[#2C2825] dark:bg-[#F5F2EB] hover:bg-[#1A1816] dark:hover:bg-white text-[#FBF9F5] dark:text-[#141210] text-xs font-bold uppercase tracking-widest transition disabled:opacity-50 cursor-pointer">{ d.T("form.submit") }</button>
 					</div>

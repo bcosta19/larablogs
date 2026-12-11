@@ -197,3 +197,13 @@ func TestFlashesShowOnlyOnce(t *testing.T) {
 	e.follow(e.post("/blogs/"+itoa(id)+"/toggle", url.Values{})).contains(t, "Paused Once.")
 	e.get("/").lacks(t, "Paused Once.")
 }
+
+func TestTheFormDefaultsToTheOwnerEmailAndSuggestionsKeepIt(t *testing.T) {
+	e := newEnv(t)
+	e.owner()
+	page := e.get("/")
+	page.contains(t, `name="notify_email" value="owner@example.com"`, `<html lang="en" class="dark"`, `data-test="suggest-laravel-news"`)
+	s := e.get("/?url=&notify_email=alerts%40example.com&title=&suggest=laravel-news")
+	s.contains(t, `name="url" value="https://laravel-news.com"`, `name="title" value="Laravel News"`, `name="notify_email" value="alerts@example.com"`)
+	e.get("/?suggest=unknown&url=x").contains(t, `name="url" value=""`)
+}

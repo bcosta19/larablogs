@@ -93,8 +93,31 @@ func actionURL(id int64, action string) templ.SafeURL {
 
 func tabURL(tab string) templ.SafeURL { return templ.SafeURL("/?tab=" + tab) }
 
-func prefillURL(title, url string) templ.SafeURL {
-	return templ.SafeURL("/?" + "prefill_title=" + queryEscape(title) + "&prefill_url=" + queryEscape(url) + "#add-blog")
+// Suggestion is a feed offered next to the add form.
+type Suggestion struct{ Key, Title, URL string }
+
+var Suggestions = []Suggestion{
+	{"laravel-news", "Laravel News", "https://laravel-news.com"},
+	{"overreacted", "Overreacted", "https://overreacted.io"},
+	{"github-blog", "GitHub Blog", "https://github.blog"},
+}
+
+// SuggestionByKey finds a suggestion; ok is false for unknown keys.
+func SuggestionByKey(key string) (Suggestion, bool) {
+	for _, s := range Suggestions {
+		if s.Key == key {
+			return s, true
+		}
+	}
+	return Suggestion{}, false
+}
+
+// suggest fills the add form with a suggestion. It submits the form with GET, so what the owner
+// already typed (the email) comes back filled in, without JavaScript.
+templ suggest(key, class string) {
+	<button type="submit" form="add-blog" formmethod="get" formaction="/#add-blog" formnovalidate name="suggest" value={ key } data-test={ "suggest-" + key } class={ "cursor-pointer " + class }>
+		{ children... }
+	</button>
 }
 
 templ DashboardPage(d Dashboard) {

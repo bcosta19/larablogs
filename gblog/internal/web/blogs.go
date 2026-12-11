@@ -37,11 +37,14 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, st *state) {
 	q := r.URL.Query()
 	old := st.sess.Old
 	form := views.BlogForm{URL: old["url"], NotifyEmail: old["notify_email"], Title: old["title"], Errors: st.sess.Errors["default"]}
-	if v := q.Get("prefill_url"); v != "" {
-		form.URL = v
+	if _, ok := old["notify_email"]; !ok {
+		form.NotifyEmail = st.user.Email // alerts go to the owner unless they choose otherwise
 	}
-	if v := q.Get("prefill_title"); v != "" {
-		form.Title = v
+	if s, ok := views.SuggestionByKey(q.Get("suggest")); ok {
+		form.URL, form.Title = s.URL, s.Title
+		if q.Has("notify_email") {
+			form.NotifyEmail = q.Get("notify_email")
+		}
 	}
 	mail := views.MailMenu{
 		Available:  st.user.IsOwner,
@@ -67,7 +70,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, st *state) {
 		Success: p.Msg(st.sess.Flash["success"]), Error: p.Msg(st.sess.Flash["error"]), Info: p.Msg(st.sess.Flash["info"]),
 		Form: form, Tab: q.Get("tab"),
 		Theme:     views.ThemeByKey(cookieValue(r, themeCookie)),
-		OwnerDark: cookieValue(r, themeModeCookie) == "dark",
+		OwnerDark: cookieValue(r, themeModeCookie) != "light",
 		Mail:      mail,
 		Now:       time.Now(),
 	}

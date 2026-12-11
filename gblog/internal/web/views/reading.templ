@@ -1,0 +1,154 @@
+package views
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/bcosta19/gblog/internal/i18n"
+)
+
+templ ReadingLayout(p Page) {
+	@Layout(p) {
+		<div class="reading-layout">
+			<nav class="reading-nav" aria-label={ p.T("reader.navigation") }>
+				<a href="/" class="reading-brand">gblog</a>
+				<div class="reading-nav-actions">
+					@LocaleSelect(p, "", "locale-select")
+					<a href="/">{ p.T("reader.home") }</a>
+					@PostButton("/logout", "cursor-pointer", p.T("auth.logout"), "")
+				</div>
+			</nav>
+			<main class="reading-main">
+				{ children... }
+			</main>
+		</div>
+	}
+}
+
+type BlogRef struct {
+	ID    int64
+	Title string
+	URL   string
+}
+
+type PostRef struct {
+	ID          int64
+	Title       string
+	URL         string
+	PublishedAt *time.Time
+}
+
+type BlogPostsPage struct {
+	Blog        BlogRef
+	Posts       []PostRef
+	Total       int
+	CurrentPage int
+	LastPage    int
+}
+
+func pageURL(blogID int64, page int) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/blogs/%d?page=%d", blogID, page))
+}
+
+templ BlogPosts(p Page, d BlogPostsPage) {
+	@ReadingLayout(p) {
+		<header class="blog-posts-header">
+			<p class="reading-muted">{ p.T("reader.blog_posts") }</p>
+			<h1>{ d.Blog.Title }</h1>
+			<p class="reading-muted">{ p.T("reader.posts_count", "count", d.Total) }</p>
+		</header>
+		if len(d.Posts) == 0 {
+			<p class="reading-muted">{ p.T("posts.empty") }</p>
+		}
+		<ol class="blog-posts-list">
+			for _, post := range d.Posts {
+				<li>
+					<time class="reading-muted">{ i18n.FormatDate(p.L, post.PublishedAt) }</time>
+					<h2><a href={ templ.SafeURL(fmt.Sprintf("/posts/%d/read", post.ID)) } data-post-id={ fmt.Sprint(post.ID) }>{ post.Title }</a></h2>
+					<a href={ templ.SafeURL(fmt.Sprintf("/posts/%d/read", post.ID)) } class="blog-read-link">{ p.T("reader.read") }</a>
+				</li>
+			}
+		</ol>
+		if d.LastPage > 1 {
+			<nav class="blog-pagination" aria-label={ p.T("reader.pagination") }>
+				if d.CurrentPage > 1 {
+					<a href={ pageURL(d.Blog.ID, d.CurrentPage-1) }>{ p.T("reader.previous") }</a>
+				}
+				<span>{ d.CurrentPage } / { d.LastPage }</span>
+				if d.CurrentPage < d.LastPage {
+					<a href={ pageURL(d.Blog.ID, d.CurrentPage+1) }>{ p.T("reader.next") }</a>
+				}
+			</nav>
+		}
+	}
+}
+
+// Block is one extracted piece of an article.
+type Block struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+
+type ReaderPage struct {
+	Post        PostRef
+	Blog        BlogRef
+	Blocks      []Block
+	Unavailable bool
+	SourceURL   string // "" unless http(s)
+	FontSize    int
+}
+
+func fontURL(postID int64, size int) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/posts/%d/read?size=%d", postID, size))
+}
+
+templ Reader(p Page, d ReaderPage) {
+	@ReadingLayout(p) {
+		<a href={ templ.SafeURL(fmt.Sprintf("/blogs/%d", d.Blog.ID)) } class="reader-back">{ p.T("reader.more_from", "title", d.Blog.Title) }</a>
+		<article class="reader-article">
+			<header>
+				<h1>{ d.Post.Title }</h1>
+				<p class="reading-muted">{ d.Blog.Title } · { i18n.FormatDate(p.L, d.Post.PublishedAt) }</p>
+				<div class="reader-tools">
+					if d.SourceURL != "" {
+						<a href={ templ.SafeURL(d.SourceURL) } target="_blank" rel="noopener noreferrer" hx-boost="false">{ p.T("reader.original") }</a>
+					} else {
+						<span></span>
+					}
+					<div class="reader-font" aria-label={ p.T("reader.font_size") }>
+						if d.FontSize > 16 {
+							<a href={ fontURL(d.Post.ID, d.FontSize-2) } aria-label={ p.T("reader.smaller") }>A−</a>
+						} else {
+							<span aria-hidden="true">A−</span>
+						}
+						if d.FontSize < 28 {
+							<a href={ fontURL(d.Post.ID, d.FontSize+2) } aria-label={ p.T("reader.larger") }>A+</a>
+						} else {
+							<span aria-hidden="true">A+</span>
+						}
+					</div>
+				</div>
+			</header>
+			if d.Unavailable {
+				<div class="reader-unavailable" role="status">{ p.T("reader.unavailable") }</div>
+			} else {
+				<div class="reader-body" style={ fmt.Sprintf("font-size: %dpx", d.FontSize) } data-test="article-content">
+					for _, b := range d.Blocks {
+						switch b.Type {
+							case "heading":
+								<h2>{ b.Text }</h2>
+							case "code":
+								<pre><code>{ b.Text }</code></pre>
+							case "quote":
+								<blockquote>{ b.Text }</blockquote>
+							case "list":
+								<p class="reader-list-item">{ b.Text }</p>
+							default:
+								<p>{ b.Text }</p>
+						}
+					}
+				</div>
+			}
+		</article>
+	}
+}

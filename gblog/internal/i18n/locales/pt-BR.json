@@ -1,7 +1,7 @@
 {
   "header": {
     "badge": "Boletim Digital • Monitor de Feeds",
-    "title": "Larablogs",
+    "title": "gblog",
     "subtitle": "Curadoria contínua de publicações da web com avisos diretos na sua caixa postal.",
     "stats_registered": "{count} publicações inscritas",
     "stats_active": "{count} ativas",
@@ -25,7 +25,8 @@
     "status_pending": "Enviando...",
     "status_sent": "E-mail enviado.",
     "status_failed": "Não foi possível enviar o e-mail.",
-    "status_unknown": "Não foi possível confirmar o envio."
+    "status_unknown": "Não foi possível confirmar o envio.",
+    "refresh_status": "Atualizar status"
   },
   "auth": {
     "login": "Entrar",
@@ -52,7 +53,7 @@
     "home": "Todos os blogs",
     "blog_posts": "Artigos deste blog",
     "posts_count": "{count} artigo(s)",
-    "read": "Ler no Larablogs",
+    "read": "Ler no gblog",
     "pagination": "Páginas de artigos",
     "previous": "Anterior",
     "next": "Próxima",
@@ -67,7 +68,8 @@
     "name": "Tema",
     "choose": "Escolher tema",
     "light": "Tema Claro",
-    "dark": "Tema Escuro"
+    "dark": "Tema Escuro",
+    "apply": "Aplicar"
   },
   "stats": {
     "active": "Ativos",
@@ -107,7 +109,8 @@
     "published_at": "Publicado em {date}",
     "confirm_delete": "Deseja remover \"{title}\" do monitoramento? Todos os artigos associados serão removidos.",
     "error_prefix": "Aviso na última checagem: {error}",
-    "notifications_failed": "{count} aviso(s) de novo artigo não puderam ser entregues."
+    "notifications_failed": "{count} aviso(s) de novo artigo não puderam ser entregues.",
+    "confirm_yes": "Sim, remover"
   },
   "posts": {
     "empty": "Nenhum artigo arquivado ainda.",
@@ -125,7 +128,7 @@
     "date_unknown": "Data não informada"
   },
   "footer": {
-    "title": "Larablogs • Edição Pessoal • Desenvolvido com Laravel 13, Vue.js 3 e Inertia.js",
+    "title": "gblog • Edição Pessoal • Desenvolvido com Go, templ e htmx",
     "command_info": "Verificação automática em segundo plano via"
   },
   "backend": {

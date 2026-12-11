@@ -48,3 +48,11 @@ func SetMailTestStatus(ctx context.Context, q Q, id, status string) error {
 	_, err := q.ExecContext(ctx, `UPDATE mail_test_results SET status = ?, updated_at = ? WHERE id = ?`, status, lc.Now(), id)
 	return err
 }
+
+// MailTestResult returns a test's status and when it was queued.
+func MailTestResult(ctx context.Context, q Q, id string) (string, lc.Time, error) {
+	var s string
+	var created lc.Time
+	err := q.QueryRowContext(ctx, `SELECT status, created_at FROM mail_test_results WHERE id = ?`, id).Scan(&s, &created)
+	return s, created, notFound(err)
+}

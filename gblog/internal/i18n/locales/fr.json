@@ -1,7 +1,7 @@
 {
   "header": {
     "badge": "Gazette Numérique • Moniteur de Flux",
-    "title": "Larablogs",
+    "title": "gblog",
     "subtitle": "Sélection continue de publications web avec alertes directes dans votre boîte de réception.",
     "stats_registered": "{count} publications inscrites",
     "stats_active": "{count} actives",
@@ -25,7 +25,8 @@
     "status_pending": "Envoi en cours...",
     "status_sent": "E-mail envoyé.",
     "status_failed": "Impossible d’envoyer l’e-mail.",
-    "status_unknown": "Impossible de confirmer l’envoi."
+    "status_unknown": "Impossible de confirmer l’envoi.",
+    "refresh_status": "Actualiser le statut"
   },
   "auth": {
     "login": "Se connecter",
@@ -52,7 +53,7 @@
     "home": "Tous les blogs",
     "blog_posts": "Articles de ce blog",
     "posts_count": "{count} article(s)",
-    "read": "Lire dans Larablogs",
+    "read": "Lire dans gblog",
     "pagination": "Pages des articles",
     "previous": "Précédente",
     "next": "Suivante",
@@ -67,7 +68,8 @@
     "name": "Thème",
     "choose": "Choisir un thème",
     "light": "Mode Clair",
-    "dark": "Mode Sombre"
+    "dark": "Mode Sombre",
+    "apply": "Appliquer"
   },
   "stats": {
     "active": "Actifs",
@@ -107,7 +109,8 @@
     "published_at": "Publié le {date}",
     "confirm_delete": "Voulez-vous vraiment supprimer \"{title}\" de la surveillance ? Tous les articles associés seront supprimés.",
     "error_prefix": "Avertissement lors de la dernière vérification : {error}",
-    "notifications_failed": "{count} alerte(s) de nouvel article n'ont pas pu être envoyée(s)."
+    "notifications_failed": "{count} alerte(s) de nouvel article n'ont pas pu être envoyée(s).",
+    "confirm_yes": "Oui, supprimer"
   },
   "posts": {
     "empty": "Aucun article archivé pour le moment.",
@@ -125,7 +128,7 @@
     "date_unknown": "Date inconnue"
   },
   "footer": {
-    "title": "Larablogs • Édition Personnelle • Développé avec Laravel 13, Vue.js 3 et Inertia.js",
+    "title": "gblog • Édition Personnelle • Développé avec Go, templ et htmx",
     "command_info": "Vérification automatique en arrière-plan via"
   },
   "backend": {

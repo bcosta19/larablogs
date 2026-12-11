@@ -1,0 +1,218 @@
+package views
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/bcosta19/gblog/internal/store"
+)
+
+// Theme describes a dashboard design.
+type Theme struct {
+	Key   string
+	Label string
+	// Mode is the palette the theme always uses; "" when it follows the owner's choice.
+	Mode string
+}
+
+var Themes = []Theme{
+	{"editorial", "Editorial", ""},
+	{"linear", "Linear / Raycast", "dark"},
+	{"terminal", "Hacker TUI", "dark"},
+	{"neobrutalism", "Neo-Brutalism", "light"},
+	{"bento", "Apple Bento", "light"},
+}
+
+// ThemeByKey returns the theme, or the default editorial theme for unknown keys.
+func ThemeByKey(key string) Theme {
+	for _, t := range Themes {
+		if t.Key == key {
+			return t
+		}
+	}
+	return Themes[0]
+}
+
+type BlogForm struct {
+	URL         string
+	NotifyEmail string
+	Title       string
+	Errors      FormErrors
+}
+
+type MailMenu struct {
+	Available   bool
+	FromAddress string
+	Errors      FormErrors // mailSettings bag
+	TestErrors  FormErrors // mailTest bag
+	Recipient   string
+	TestID      string
+	TestStatus  string // pending | sent | failed | unknown
+}
+
+func (m MailMenu) Open() bool {
+	return len(m.Errors) > 0 || len(m.TestErrors) > 0 || m.TestID != ""
+}
+
+type Dashboard struct {
+	Page
+	Blogs  []store.DashboardBlog
+	Recent []store.RecentPost
+	Stats  store.Stats
+	// Flash messages, already translated.
+	Success, Error, Info string
+	Form                 BlogForm
+	Tab                  string // blogs | posts
+	Theme                Theme
+	OwnerDark            bool // the owner's light/dark choice
+	Mail                 MailMenu
+	Now                  time.Time
+}
+
+// ShowsDark reports whether the dashboard renders dark.
+func (d Dashboard) ShowsDark() bool {
+	if d.Theme.Mode != "" {
+		return d.Theme.Mode == "dark"
+	}
+	return d.OwnerDark
+}
+
+func initial(title string) string {
+	for _, r := range title {
+		return strings.ToUpper(string(r))
+	}
+	return "B"
+}
+
+func blogURL(id int64) templ.SafeURL   { return templ.SafeURL(fmt.Sprintf("/blogs/%d", id)) }
+func readURL(id int64) templ.SafeURL   { return templ.SafeURL(fmt.Sprintf("/posts/%d/read", id)) }
+func actionURL(id int64, action string) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/blogs/%d/%s", id, action))
+}
+
+func tabURL(tab string) templ.SafeURL { return templ.SafeURL("/?tab=" + tab) }
+
+func prefillURL(title, url string) templ.SafeURL {
+	return templ.SafeURL("/?" + "prefill_title=" + queryEscape(title) + "&prefill_url=" + queryEscape(url) + "#add-blog")
+}
+
+templ DashboardPage(d Dashboard) {
+	@Layout(d.Page) {
+		@DashboardNav(d)
+		switch d.Theme.Key {
+			default:
+				@Editorial(d)
+		}
+	}
+}
+
+templ DashboardNav(d Dashboard) {
+	<nav class={ "theme-nav", templ.KV("is-dark", d.ShowsDark()) } aria-label={ d.T("theme.choose") }>
+		<div class="max-w-4xl mx-auto">
+			<div class="flex flex-wrap items-center justify-between gap-3 font-sans text-xs">
+				<div class="flex items-center gap-1.5">
+					<span class="text-slate-400 dark:text-slate-500">🌐</span>
+					@LocaleSelect(d.Page, "appearance-none bg-white dark:bg-[#1C1A18] border border-[#D5CEC2] dark:border-[#38342E] text-[#544E46] dark:text-[#B5ADA3] pl-2.5 pr-7 py-1.5 rounded-full font-medium focus:outline-none focus:border-[#2C2825] dark:focus:border-[#F5F2EB] shadow-2xs transition cursor-pointer", "locale-select")
+				</div>
+				<div class="nav-actions">
+					if d.Theme.Mode == "" {
+						<form method="post" action="/preferences" hx-boost="false">
+							<input type="hidden" name="back" value={ d.Back }/>
+							if d.OwnerDark {
+								<input type="hidden" name="theme_mode" value="light"/>
+							} else {
+								<input type="hidden" name="theme_mode" value="dark"/>
+							}
+							<button data-test="theme-toggle" type="submit" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#D5CEC2] dark:border-[#38342E] bg-white dark:bg-[#1C1A18] hover:bg-[#FAF8F5] dark:hover:bg-[#25221E] text-xs text-[#544E46] dark:text-[#B5ADA3] transition shadow-2xs cursor-pointer">
+								if d.OwnerDark {
+									<svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+									<span class="font-medium">{ d.T("theme.light") }</span>
+								} else {
+									<svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+									<span class="font-medium">{ d.T("theme.dark") }</span>
+								}
+							</button>
+						</form>
+					}
+					<details class="theme-menu" open?={ d.Mail.Open() }>
+						<summary data-test="design-menu" aria-label={ d.T("theme.choose") } title={ d.T("theme.choose") }>
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+						</summary>
+						<div class="theme-panel">
+							<a href="/account/password" class="block px-1 py-2">{ d.T("auth.change_password") }</a>
+							<form method="post" action="/logout">
+								<button type="submit" class="block px-1 py-2 cursor-pointer">{ d.T("auth.logout") }</button>
+							</form>
+							<details class="theme-submenu">
+								<summary data-test="design-submenu">{ d.T("theme.name") }</summary>
+								<form class="theme-picker" method="post" action="/preferences" hx-post="/preferences" hx-trigger="change" hx-swap="none">
+									<input type="hidden" name="back" value={ d.Back }/>
+									<label for="design-theme">{ d.T("theme.choose") }</label>
+									<select id="design-theme" name="theme" data-test="design-select">
+										for _, t := range Themes {
+											<option value={ t.Key } selected?={ t.Key == d.Theme.Key }>{ t.Label }</option>
+										}
+									</select>
+									<noscript><button type="submit">{ d.T("theme.apply") }</button></noscript>
+								</form>
+							</details>
+							if d.Mail.Available {
+								@MailSettingsMenu(d.Page, d.Mail)
+							}
+						</div>
+					</details>
+				</div>
+			</div>
+		</div>
+	</nav>
+}
+
+templ MailSettingsMenu(p Page, m MailMenu) {
+	<details class="theme-submenu" open?={ m.Open() } id="mail">
+		<summary data-test="mail-menu">{ p.T("mail.title") }</summary>
+		<form class="theme-picker" method="post" action="/settings/mail" hx-swap="innerHTML show:none">
+			<label for="mail-provider">{ p.T("mail.provider") }</label>
+			<select id="mail-provider" name="provider">
+				<option value="resend">Resend</option>
+			</select>
+			<label for="mail-key">{ p.T("mail.key") }</label>
+			<input id="mail-key" name="api_key" type="password" autocomplete="new-password" required/>
+			if m.Errors["api_key"] != "" {
+				<span role="alert">{ p.Msg(m.Errors["api_key"]) }</span>
+			}
+			<label for="mail-from">{ p.T("mail.from") }</label>
+			<input id="mail-from" name="from_address" type="email" required placeholder="onboarding@resend.dev" value={ m.FromAddress }/>
+			if m.Errors["from_address"] != "" {
+				<span role="alert">{ p.Msg(m.Errors["from_address"]) }</span>
+			}
+			<p>{ p.T("mail.help") }</p>
+			<button data-test="mail-save" type="submit">{ p.T("mail.save") }</button>
+		</form>
+		<form class="theme-picker" method="post" action="/settings/mail/test" hx-swap="innerHTML show:none">
+			<input type="hidden" name="locale" value={ string(p.L) }/>
+			<label for="mail-recipient">{ p.T("mail.recipient") }</label>
+			<input id="mail-recipient" name="recipient" type="email" required value={ m.Recipient }/>
+			if m.TestErrors["recipient"] != "" {
+				<span role="alert">{ p.Msg(m.TestErrors["recipient"]) }</span>
+			}
+			if m.TestID != "" {
+				@MailTestStatus(p, m.TestID, m.TestStatus)
+			}
+			<button data-test="mail-test" type="submit">{ p.T("mail.send_test") }</button>
+		</form>
+	</details>
+}
+
+// MailTestStatus polls while the test is pending; the final state stops the polling. Without
+// JavaScript a link reloads the page with the same test.
+templ MailTestStatus(p Page, id, status string) {
+	if status == "pending" {
+		<p role="status" id="mail-test-status" hx-get={ "/settings/mail/test/" + id } hx-trigger="every 3s" hx-swap="outerHTML">
+			{ p.T("mail.status_pending") }
+			<noscript><a href={ templ.SafeURL("/?mail_test=" + queryEscape(id) + "#mail") }>{ p.T("mail.refresh_status") }</a></noscript>
+		</p>
+	} else {
+		<p role="status" id="mail-test-status">{ p.T("mail.status_" + status) }</p>
+	}
+}

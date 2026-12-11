@@ -1,7 +1,7 @@
 {
   "header": {
     "badge": "Digital Gazette • Feed Monitor",
-    "title": "Larablogs",
+    "title": "gblog",
     "subtitle": "Continuous curation of web publications with instant notices delivered to your inbox.",
     "stats_registered": "{count} registered publications",
     "stats_active": "{count} active",
@@ -25,7 +25,8 @@
     "status_pending": "Sending...",
     "status_sent": "Email sent.",
     "status_failed": "Could not send the email.",
-    "status_unknown": "Could not confirm delivery."
+    "status_unknown": "Could not confirm delivery.",
+    "refresh_status": "Refresh status"
   },
   "auth": {
     "login": "Sign in",
@@ -52,7 +53,7 @@
     "home": "All blogs",
     "blog_posts": "Posts from this blog",
     "posts_count": "{count} article(s)",
-    "read": "Read in Larablogs",
+    "read": "Read in gblog",
     "pagination": "Article pages",
     "previous": "Previous",
     "next": "Next",
@@ -67,7 +68,8 @@
     "name": "Theme",
     "choose": "Choose theme",
     "light": "Light Mode",
-    "dark": "Dark Mode"
+    "dark": "Dark Mode",
+    "apply": "Apply"
   },
   "stats": {
     "active": "Active",
@@ -107,7 +109,8 @@
     "published_at": "Published on {date}",
     "confirm_delete": "Do you really want to remove \"{title}\" from monitoring? All associated articles will be deleted.",
     "error_prefix": "Warning on last check: {error}",
-    "notifications_failed": "{count} new article alert(s) could not be delivered."
+    "notifications_failed": "{count} new article alert(s) could not be delivered.",
+    "confirm_yes": "Yes, remove"
   },
   "posts": {
     "empty": "No articles archived yet.",
@@ -125,7 +128,7 @@
     "date_unknown": "Unknown date"
   },
   "footer": {
-    "title": "Larablogs • Personal Edition • Built with Laravel 13, Vue.js 3 and Inertia.js",
+    "title": "gblog • Personal Edition • Built with Go, templ and htmx",
     "command_info": "Automatic background check via"
   },
   "backend": {

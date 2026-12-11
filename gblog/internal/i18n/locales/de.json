@@ -1,7 +1,7 @@
 {
   "header": {
     "badge": "Digitales Bulletin • Feed-Monitor",
-    "title": "Larablogs",
+    "title": "gblog",
     "subtitle": "Kontinuierliche Kuration von Web-Publikationen mit Benachrichtigungen direkt in Ihr Postfach.",
     "stats_registered": "{count} registrierte Publikationen",
     "stats_active": "{count} aktiv",
@@ -25,7 +25,8 @@
     "status_pending": "Wird gesendet...",
     "status_sent": "E-Mail gesendet.",
     "status_failed": "E-Mail konnte nicht gesendet werden.",
-    "status_unknown": "Versand konnte nicht bestätigt werden."
+    "status_unknown": "Versand konnte nicht bestätigt werden.",
+    "refresh_status": "Status aktualisieren"
   },
   "auth": {
     "login": "Anmelden",
@@ -52,7 +53,7 @@
     "home": "Alle Blogs",
     "blog_posts": "Beiträge dieses Blogs",
     "posts_count": "{count} Artikel",
-    "read": "In Larablogs lesen",
+    "read": "In gblog lesen",
     "pagination": "Artikelseiten",
     "previous": "Zurück",
     "next": "Weiter",
@@ -67,7 +68,8 @@
     "name": "Design",
     "choose": "Design wählen",
     "light": "Heller Modus",
-    "dark": "Dunkler Modus"
+    "dark": "Dunkler Modus",
+    "apply": "Anwenden"
   },
   "stats": {
     "active": "Aktiv",
@@ -107,7 +109,8 @@
     "published_at": "Veröffentlicht am {date}",
     "confirm_delete": "Möchten Sie \"{title}\" wirklich aus der Überwachung entfernen? Alle zugehörigen Artikel werden gelöscht.",
     "error_prefix": "Warnung bei der letzten Überprüfung: {error}",
-    "notifications_failed": "{count} Benachrichtigung(en) über neue Artikel konnten nicht zugestellt werden."
+    "notifications_failed": "{count} Benachrichtigung(en) über neue Artikel konnten nicht zugestellt werden.",
+    "confirm_yes": "Ja, entfernen"
   },
   "posts": {
     "empty": "Noch keine Artikel archiviert.",
@@ -125,7 +128,7 @@
     "date_unknown": "Unbekanntes Datum"
   },
   "footer": {
-    "title": "Larablogs • Persönliche Edition • Entwickelt mit Laravel 13, Vue.js 3 und Inertia.js",
+    "title": "gblog • Persönliche Edition • Entwickelt mit Go, templ und htmx",
     "command_info": "Automatische Hintergrundprüfung via"
   },
   "backend": {

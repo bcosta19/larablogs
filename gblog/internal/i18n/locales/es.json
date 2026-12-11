@@ -1,7 +1,7 @@
 {
   "header": {
     "badge": "Boletín Digital • Monitor de Feeds",
-    "title": "Larablogs",
+    "title": "gblog",
     "subtitle": "Curaduría continua de publicaciones web con avisos directos en su buzón.",
     "stats_registered": "{count} publicaciones inscritas",
     "stats_active": "{count} activas",
@@ -25,7 +25,8 @@
     "status_pending": "Enviando...",
     "status_sent": "Correo enviado.",
     "status_failed": "No se pudo enviar el correo.",
-    "status_unknown": "No se pudo confirmar el envío."
+    "status_unknown": "No se pudo confirmar el envío.",
+    "refresh_status": "Actualizar estado"
   },
   "auth": {
     "login": "Iniciar sesión",
@@ -52,7 +53,7 @@
     "home": "Todos los blogs",
     "blog_posts": "Artículos de este blog",
     "posts_count": "{count} artículo(s)",
-    "read": "Leer en Larablogs",
+    "read": "Leer en gblog",
     "pagination": "Páginas de artículos",
     "previous": "Anterior",
     "next": "Siguiente",
@@ -67,7 +68,8 @@
     "name": "Tema",
     "choose": "Elegir tema",
     "light": "Modo Claro",
-    "dark": "Modo Oscuro"
+    "dark": "Modo Oscuro",
+    "apply": "Aplicar"
   },
   "stats": {
     "active": "Activos",
@@ -107,7 +109,8 @@
     "published_at": "Publicado el {date}",
     "confirm_delete": "¿Desea eliminar \"{title}\" del monitoreo? Todos los artículos asociados serán eliminados.",
     "error_prefix": "Aviso en la última verificación: {error}",
-    "notifications_failed": "No se pudieron entregar {count} aviso(s) de artículo nuevo."
+    "notifications_failed": "No se pudieron entregar {count} aviso(s) de artículo nuevo.",
+    "confirm_yes": "Sí, eliminar"
   },
   "posts": {
     "empty": "Ningún artículo archivado todavía.",
@@ -125,7 +128,7 @@
     "date_unknown": "Fecha no informada"
   },
   "footer": {
-    "title": "Larablogs • Edición Personal • Desarrollado con Laravel 13, Vue.js 3 e Inertia.js",
+    "title": "gblog • Edición Personal • Desarrollado con Go, templ y htmx",
     "command_info": "Verificación automática en segundo plano mediante"
   },
   "backend": {

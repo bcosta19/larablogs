@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,7 @@ type browser struct {
 	ctx context.Context
 }
 
-const step = 15 * time.Second
+const step = 30 * time.Second
 
 func newBrowser(t *testing.T, signedIn bool) *browser {
 	t.Helper()
@@ -35,7 +36,14 @@ func newBrowser(t *testing.T, signedIn bool) *browser {
 		}
 	}
 	e := newEnv(t)
-	alloc, cancelAlloc := chromedp.NewExecAllocator(context.Background(), chromedp.DefaultExecAllocatorOptions[:]...)
+	// CI runners have no session bus: without this, Chrome retries dbus and can
+	// stall before answering (observed: ErrStartTimeout on a cold first launch).
+	// The start timeout is raised above chromedp's 30s for the same slow runners.
+	allocOpts := append(slices.Clone(chromedp.DefaultExecAllocatorOptions[:]),
+		chromedp.StartTimeout(2*time.Minute),
+		chromedp.Env("DBUS_SESSION_BUS_ADDRESS=/dev/null"),
+	)
+	alloc, cancelAlloc := chromedp.NewExecAllocator(context.Background(), allocOpts...)
 	ctx, cancelCtx := chromedp.NewContext(alloc)
 	t.Cleanup(func() { cancelCtx(); cancelAlloc() })
 	// The first call starts the browser; it must not carry a timeout.
@@ -96,7 +104,7 @@ func hook(name string) string { return `[data-test="` + name + `"]` }
 // wait then starts again on the new page.
 func (b *browser) until(expr string) {
 	b.t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(step)
 	for {
 		ctx, cancel := context.WithDeadline(b.ctx, deadline)
 		_, err := chromedp.Run(ctx, chromedp.Poll[chromedp.Void](expr, chromedp.WithPollingTimeout(time.Until(deadline))))
@@ -105,10 +113,22 @@ func (b *browser) until(expr string) {
 			return
 		}
 		if time.Now().After(deadline) {
-			b.t.Fatalf("waiting for %s: %v", expr, err)
+			b.t.Fatalf("waiting for %s: %v\npage: %s", expr, err, b.snapshot())
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// snapshot is a best-effort dump of where the page is when a wait times out,
+// so a CI flake shows whether navigation happened instead of only the timeout.
+func (b *browser) snapshot() string {
+	ctx, cancel := context.WithTimeout(b.ctx, 5*time.Second)
+	defer cancel()
+	s, err := chromedp.Run(ctx, chromedp.Evaluate[string](`location.href + ' | ' + (document.body ? document.body.innerText.slice(0, 300) : '<no body>')`))
+	if err != nil {
+		return fmt.Sprintf("<unavailable: %v>", err)
+	}
+	return s
 }
 
 func (b *browser) waitText(text string) {

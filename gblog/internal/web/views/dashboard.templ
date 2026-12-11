@@ -101,6 +101,14 @@ templ DashboardPage(d Dashboard) {
 	@Layout(d.Page) {
 		@DashboardNav(d)
 		switch d.Theme.Key {
+			case "linear":
+				@Linear(d)
+			case "terminal":
+				@Terminal(d)
+			case "neobrutalism":
+				@NeoBrutalism(d)
+			case "bento":
+				@Bento(d)
 			default:
 				@Editorial(d)
 		}

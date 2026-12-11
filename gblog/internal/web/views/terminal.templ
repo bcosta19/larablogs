@@ -1,0 +1,167 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/bcosta19/gblog/internal/store"
+)
+
+const terminalInput = "w-full bg-[#070B12] border border-[#1E293B] focus:border-cyan-400 px-3 py-2 text-slate-200 outline-none rounded"
+
+func terminalTab(active bool) string {
+	return pick(active, "px-4 py-2 border-b-2 font-bold transition border-cyan-400 text-cyan-400 bg-cyan-950/20",
+		"px-4 py-2 border-b-2 font-bold transition border-transparent text-[#64748B] hover:text-slate-300")
+}
+
+func terminalToggle(active bool) string { return pick(active, "[PAUSE]", "[RESUME]") }
+
+// Command-style labels stay as they are; sentences follow the selected language.
+templ Terminal(d Dashboard) {
+	<div class="min-h-screen bg-[#070B12] text-[#94A3B8] font-mono selection:bg-[#10B981] selection:text-[#070B12] p-4 sm:p-8">
+		<div class="max-w-5xl mx-auto space-y-6">
+			<header class="border border-[#1E293B] bg-[#0B132B]/80 rounded-lg p-4 shadow-xl">
+				<div class="flex items-center justify-between border-b border-[#1E293B] pb-3 mb-3 text-xs">
+					<div class="flex items-center gap-2">
+						<span class="w-3 h-3 rounded-full bg-[#EF4444]/80 inline-block"></span>
+						<span class="w-3 h-3 rounded-full bg-[#F59E0B]/80 inline-block"></span>
+						<span class="w-3 h-3 rounded-full bg-[#10B981]/80 inline-block"></span>
+						<span class="ml-2 text-[#64748B]">gblog-daemon // v1.0.0</span>
+					</div>
+					<div class="flex items-center gap-4 text-[11px]">
+						<span class="text-[#10B981] flex items-center gap-1.5">
+							<span class="w-2 h-2 rounded-full bg-[#10B981] animate-ping"></span>
+							DAEMON_ACTIVE
+						</span>
+						<span class="text-[#64748B]">HOST: 127.0.0.1</span>
+					</div>
+				</div>
+				<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+					<div>
+						<div class="text-emerald-400 font-bold text-lg flex items-center gap-2">
+							<span>$</span>
+							<span class="text-white">gblog</span>
+							<span class="text-xs text-[#64748B]">--watch-feeds --emit-smtp</span>
+						</div>
+						<p class="text-xs text-[#64748B] mt-1">{ d.T("header.subtitle") }</p>
+					</div>
+					<div class="flex items-center gap-3 text-xs">
+						<div class="border border-[#1E293B] px-3 py-1.5 rounded bg-[#070B12]">
+							<span class="text-[#64748B]">NODES: </span>
+							<span class="text-emerald-400 font-bold">{ d.Stats.ActiveBlogs }/{ d.Stats.TotalBlogs }</span>
+						</div>
+						<div class="border border-[#1E293B] px-3 py-1.5 rounded bg-[#070B12]">
+							<span class="text-[#64748B]">INDEXED: </span>
+							<span class="text-cyan-400 font-bold">{ d.Stats.TotalPosts }</span>
+						</div>
+					</div>
+				</div>
+			</header>
+			if d.Success != "" {
+				<div data-test="flash-success" class="border border-emerald-500/40 bg-emerald-950/20 text-emerald-400 text-xs p-3 rounded">[SUCCESS] &gt;&gt; { d.Success }</div>
+			}
+			if d.Error != "" {
+				<div data-test="flash-error" class="border border-rose-500/40 bg-rose-950/20 text-rose-400 text-xs p-3 rounded">[ERROR] &gt;&gt; { d.Error }</div>
+			}
+			if d.Info != "" {
+				<div data-test="flash-info" class="border border-cyan-500/40 bg-cyan-950/20 text-cyan-400 text-xs p-3 rounded">[INFO] &gt;&gt; { d.Info }</div>
+			}
+			<section class="border border-[#1E293B] bg-[#0A0F1D] rounded-lg p-5">
+				<div class="text-xs text-[#38BDF8] font-bold mb-4 flex items-center gap-2">
+					<span>❯</span>
+					<span>REGISTER_FEED_TARGET</span>
+				</div>
+				@addBlogForm("space-y-4 text-xs") {
+					<div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+						<div class="md:col-span-5">
+							<label for="term-url" class="block text-[#64748B] mb-1">$ target_url:</label>
+							<input id="term-url" name="url" value={ d.Form.URL } data-test="input-url" type="text" placeholder="https://domain.tld/feed" class={ terminalInput }/>
+							if d.Form.Errors["url"] != "" {
+								<span class="text-rose-400 text-[11px] mt-1 block">! { d.Form.Errors["url"] }</span>
+							}
+						</div>
+						<div class="md:col-span-4">
+							<label for="term-email" class="block text-[#64748B] mb-1">$ notify_email:</label>
+							<input id="term-email" name="notify_email" value={ d.Form.NotifyEmail } data-test="input-email" type="email" placeholder="sysadmin@local" class={ terminalInput }/>
+							if d.Form.Errors["notify_email"] != "" {
+								<span class="text-rose-400 text-[11px] mt-1 block">! { d.Form.Errors["notify_email"] }</span>
+							}
+						</div>
+						<div class="md:col-span-3">
+							<label for="term-title" class="block text-[#64748B] mb-1">$ alias (opt):</label>
+							<input id="term-title" name="title" value={ d.Form.Title } data-test="input-title" type="text" placeholder="alias" class={ terminalInput }/>
+						</div>
+					</div>
+					<div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+						<div class="flex items-center gap-2 text-[11px] text-[#64748B]">
+							<span>presets:</span>
+							<a href={ prefillURL("Laravel News", "https://laravel-news.com") } class="text-cyan-400 hover:underline" title="Laravel News">[ln]</a>
+							<a href={ prefillURL("Overreacted", "https://overreacted.io") } class="text-cyan-400 hover:underline" title="Overreacted">[ov]</a>
+						</div>
+						<button data-test="submit-blog" type="submit" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded transition disabled:opacity-50 cursor-pointer">DISCOVER_AND_ATTACH</button>
+					</div>
+				}
+			</section>
+			<div class="flex items-center gap-2 border-b border-[#1E293B] text-xs">
+				<a data-test="tab-blogs" href={ tabURL("blogs") } class={ terminalTab(d.Tab != "posts") }>TARGET_TABLE ({ fmt.Sprint(len(d.Blogs)) })</a>
+				<a data-test="tab-posts" href={ tabURL("posts") } class={ terminalTab(d.Tab == "posts") }>INGESTION_LOG ({ fmt.Sprint(len(d.Recent)) })</a>
+			</div>
+			if d.Tab != "posts" {
+				<div class="space-y-3">
+					if len(d.Blogs) == 0 {
+						<div class="border border-dashed border-[#1E293B] p-8 text-center text-xs text-[#64748B] rounded uppercase">{ d.T("blogs.empty") }</div>
+					}
+					for _, blog := range d.Blogs {
+						@terminalBlog(d, blog)
+					}
+				</div>
+			} else {
+				<div class="space-y-2 text-xs">
+					if len(d.Recent) == 0 {
+						<div class="border border-dashed border-[#1E293B] p-8 text-center text-xs text-[#64748B] rounded uppercase">{ d.T("posts.empty") }</div>
+					}
+					for _, post := range d.Recent {
+						<div class="border border-[#1E293B] bg-[#0A0F1D] p-3 rounded flex items-center justify-between gap-3">
+							<div class="truncate">
+								<span class="text-emerald-400 font-bold mr-2">&gt;</span>
+								<span class="text-cyan-400 mr-2">[{ post.BlogTitle }]</span>
+								if post.NotificationError.Valid {
+									<span data-test="notification-failed" class="text-rose-400 mr-2">[{ d.T("posts.notification_failed") }]</span>
+								}
+								<a href={ readURL(post.ID) } class="text-white hover:underline">{ post.Title }</a>
+							</div>
+							<a href={ readURL(post.ID) } class="text-slate-500 hover:text-white shrink-0">[OPEN]</a>
+						</div>
+					}
+				</div>
+			}
+		</div>
+	</div>
+}
+
+templ terminalBlog(d Dashboard, blog store.DashboardBlog) {
+	<div class="border border-[#1E293B] bg-[#0A0F1D] p-4 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+		<div class="space-y-1 min-w-0">
+			<div class="flex items-center gap-2">
+				<span class={ "w-2 h-2 rounded-full", pick(blog.IsActive, "bg-emerald-400", "bg-slate-600") } aria-label={ d.activeLabel(blog.IsActive) }></span>
+				<a href={ blogURL(blog.ID) } class="text-white font-bold hover:text-cyan-400 underline decoration-[#1E293B]">{ blog.Title }</a>
+				<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#1E293B] text-[#94A3B8]">{ blog.PostsCount } posts</span>
+			</div>
+			<div class="text-[11px] text-[#64748B] break-all">
+				feed: { blog.FeedURL } &bull; notify: <span class="text-slate-300">{ blog.NotifyEmail }</span> &bull; last_sync: { d.relative(blog.Blog) }
+			</div>
+			if blog.LatestPost != nil {
+				<div class="text-[11px] text-slate-400 truncate max-w-md">
+					&gt; latest: <a href={ readURL(blog.LatestPost.ID) } class="text-cyan-300 hover:underline">{ blog.LatestPost.Title }</a>
+				</div>
+			}
+			if blog.FailedNotificationsCount > 0 {
+				<div data-test="failed-notifications" role="alert" class="text-[11px] text-rose-400">[WARN] &gt;&gt; { d.T("blogs.notifications_failed", "count", blog.FailedNotificationsCount) }</div>
+			}
+		</div>
+		<div class="flex items-center gap-2 shrink-0">
+			@blogAction(blog.ID, "check", "check", "px-2.5 py-1 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-950/40 rounded transition cursor-pointer", "[SYNC]")
+			@blogAction(blog.ID, "toggle", "toggle", "px-2.5 py-1 border border-[#1E293B] text-slate-400 hover:text-white rounded transition cursor-pointer", terminalToggle(blog.IsActive))
+			@RemoveBlog(d.Page, blog.Blog, "px-2.5 py-1 text-rose-400 hover:bg-rose-950/30 rounded transition", "absolute right-0 z-10 mt-2 w-64 p-3 rounded border border-[#1E293B] bg-[#0A0F1D] shadow-xl text-slate-200")
+		</div>
+	</div>
+}

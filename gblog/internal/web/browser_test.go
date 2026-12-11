@@ -95,7 +95,42 @@ func (b *browser) visit(path string) { b.run(chromedp.Navigate(b.http.URL + path
 
 func (b *browser) waitFor(sel string) { b.run(chromedp.WaitVisible(chromedp.CSS(sel))) }
 
-func (b *browser) click(sel string) { b.run(chromedp.Click(chromedp.CSS(sel))) }
+type clickPoint struct {
+	X   float64 `json:"x"`
+	Y   float64 `json:"y"`
+	Hit bool    `json:"hit"`
+}
+
+// click presses the real mouse at the element's centre, but only once the
+// centre is verified to hit the element. A bare coordinate click proved
+// flaky on CI Chrome: layout can shift between measuring the target and
+// dispatching the mouse, and the click is lost entirely (no navigation,
+// observed with the tab anchors under hx-boost). Waiting for the fonts
+// settles that shift; if the hit test still fails, fall back to a DOM
+// click, which htmx's delegated handlers and form submission still answer.
+// The caller's next wait asserts the outcome either way.
+func (b *browser) click(sel string) {
+	b.t.Helper()
+	b.waitFor(sel)
+	b.until("document.fonts.status === 'loaded'")
+	for range 5 {
+		p := evalAs[clickPoint](b, fmt.Sprintf(`(() => {
+			const el = document.querySelector(%q);
+			if (!el) return {x: 0, y: 0, hit: false};
+			el.scrollIntoView({block: 'center', inline: 'center'});
+			const r = el.getBoundingClientRect();
+			const x = r.left + r.width / 2, y = r.top + r.height / 2;
+			const top = document.elementFromPoint(x, y);
+			return {x, y, hit: !!top && (top === el || el.contains(top))};
+		})()`, sel))
+		if p.Hit {
+			b.run(chromedp.MouseClickXY(p.X, p.Y))
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	evalAs[bool](b, fmt.Sprintf(`document.querySelector(%q).click()`, sel))
+}
 
 func hook(name string) string { return `[data-test="` + name + `"]` }
 
@@ -124,7 +159,7 @@ func (b *browser) until(expr string) {
 func (b *browser) snapshot() string {
 	ctx, cancel := context.WithTimeout(b.ctx, 5*time.Second)
 	defer cancel()
-	s, err := chromedp.Run(ctx, chromedp.Evaluate[string](`location.href + ' | ' + (document.body ? document.body.innerText.slice(0, 300) : '<no body>')`))
+	s, err := chromedp.Run(ctx, chromedp.Evaluate[string](`location.href + ' | ' + (document.body ? document.body.innerText.slice(0, 2000) : '<no body>')`))
 	if err != nil {
 		return fmt.Sprintf("<unavailable: %v>", err)
 	}

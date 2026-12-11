@@ -1,0 +1,7 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": "The document is not an RSS or Atom feed.",
+    "title": "",
+    "website_url": "",
+    "items": []
+}

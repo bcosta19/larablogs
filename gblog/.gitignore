@@ -1,0 +1,4 @@
+/bin/gblog
+/tmp/
+*_templ.go.tmp
+/internal/feed/testdata/corpus/

@@ -30,6 +30,11 @@ class SendMailTest implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(MailSettings $settings): void
     {
+        // A retry after the result was recorded must not send the message again.
+        if (isset($this->resultId) && DB::table('mail_test_results')->where('id', $this->resultId)->value('status') === 'sent') {
+            return;
+        }
+
         try {
             $settings->sendTest($this->recipient, $this->locale);
             if (isset($this->resultId)) {

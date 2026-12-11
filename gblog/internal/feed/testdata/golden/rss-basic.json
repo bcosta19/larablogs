@@ -1,0 +1,78 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": null,
+    "title": "Example Blog",
+    "website_url": "https://blog.example.com/",
+    "items": [
+        {
+            "guid": "post-1",
+            "legacy_guid": null,
+            "title": "With guid",
+            "url": "https://blog.example.com/posts/1",
+            "published_at": "2003-06-10T04:00:00Z"
+        },
+        {
+            "guid": "/posts/2",
+            "legacy_guid": null,
+            "title": "Link only, numeric zone",
+            "url": "https://blog.example.com/posts/2",
+            "published_at": "2003-06-11T12:30:00Z"
+        },
+        {
+            "guid": "https://blog.example.com/posts/3",
+            "legacy_guid": null,
+            "title": "dc:date only",
+            "url": "https://blog.example.com/posts/3",
+            "published_at": "2003-06-12T06:00:00Z"
+        },
+        {
+            "guid": "https://blog.example.com/?p=4",
+            "legacy_guid": null,
+            "title": "Named zone EST",
+            "url": "https://blog.example.com/?p=4",
+            "published_at": "2003-06-12T15:00:00Z"
+        },
+        {
+            "guid": "sha256:a3afea30ab093e3d23a92d98d5c5f8269c345b15041b4390e552bf99c8e5f431",
+            "legacy_guid": "bfee31469392cb9ee48e43266028334b",
+            "title": "No id, no link",
+            "url": "https://blog.example.com/",
+            "published_at": "2003-06-13T00:00:00Z"
+        },
+        {
+            "guid": "https://blog.example.com/zero",
+            "legacy_guid": null,
+            "title": "Guid zero",
+            "url": "https://blog.example.com/zero",
+            "published_at": null
+        },
+        {
+            "guid": "https://blog.example.com/bad-date",
+            "legacy_guid": null,
+            "title": "Bad date",
+            "url": "https://blog.example.com/bad-date",
+            "published_at": null
+        },
+        {
+            "guid": "https://blog.example.com/cdata?a=1&b=two words",
+            "legacy_guid": null,
+            "title": "CDATA <b>title</b>",
+            "url": "https://blog.example.com/cdata?a=1&b=two%20words",
+            "published_at": "2003-06-14T14:05:00Z"
+        },
+        {
+            "guid": "https://blog.example.com/date-only",
+            "legacy_guid": null,
+            "title": "Date only",
+            "url": "https://blog.example.com/date-only",
+            "published_at": "2003-06-15T00:00:00Z"
+        },
+        {
+            "guid": "https://blog.example.com/spaced",
+            "legacy_guid": null,
+            "title": "Spaced title with nbsp ",
+            "url": "https://blog.example.com/spaced",
+            "published_at": null
+        }
+    ]
+}

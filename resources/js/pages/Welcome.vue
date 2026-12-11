@@ -69,7 +69,7 @@ const handleLocaleChange = (event: Event) => {
 const form = useForm<BlogFormData>({
     url: '',
     // Alerts go to the owner by default; the field stays editable for another inbox.
-    notify_email: page.props.auth.user.email,
+    notify_email: page.props.auth.user?.email ?? '',
     title: '',
 });
 const updateForm = (field: BlogFormField, value: string) => {

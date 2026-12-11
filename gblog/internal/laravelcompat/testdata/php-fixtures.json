@@ -1,0 +1,25 @@
+{
+    "key": "base64:+IFbywWUlJTv8qAqlRsZ9KIfl298sZ792AR2hRCIAXg=",
+    "cases": [
+        {
+            "plain": "re_test_0123456789abcdef",
+            "payload": "eyJpdiI6ImswT0hIWTVwZzNIRnF0dTR2TkN6c0E9PSIsInZhbHVlIjoiR2ExcUV6UzEwODJZTWt6cldjYnoweloxd0VQZjVkZi8yZHpwTVlMS21LWT0iLCJtYWMiOiIyYzA1ZTJlZjBmYTg1MGEwZDA2OTIzZmU1MDY1YmY4OWE0ODE2ZjQ4NzUxZDVlMjBhNWE0ZDU1NzM3ZmZjMTFkIiwidGFnIjoiIn0="
+        },
+        {
+            "plain": "",
+            "payload": "eyJpdiI6IjVheUJ5OHlNV2ZTRzVXeVJNd2dlSkE9PSIsInZhbHVlIjoiOWxzTlpUcDVEaWU1QXlId2t6T0VTdz09IiwibWFjIjoiYWE0YTdhNTQyNDBkYTZkZGJkNzY5NmMyN2Q2MmVhYjZkMTZmODkzMDhhN2E3Y2FjOTY3NzI4NzdkN2Y1MTZiOSIsInRhZyI6IiJ9"
+        },
+        {
+            "plain": "ção/ünïcode + \"quotes\" & <tags>",
+            "payload": "eyJpdiI6Im1DVXpDSDZCRWM1UFFTR1hweU5ZMmc9PSIsInZhbHVlIjoiZ01FbUdRbGpKMjRyNjUzMVhFYnZnVm9abUpHT1Nud2VLTjlZS3dIK21ISUlkYkdkYXBjem15dTVlTjhzeENEMyIsIm1hYyI6IjUwZjFkZmVhOTYwMjkwMWIwNWEzODYyNDE2NDA0ZDExZGE1M2FlYzVmODMxMjBjOWI1MTA3MGE5YTJiMzM2YTkiLCJ0YWciOiIifQ=="
+        },
+        {
+            "plain": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "payload": "eyJpdiI6Ikcya29zRkF3cUxvS2QrczRZVFpWZWc9PSIsInZhbHVlIjoidFpEK1gzZWVFYkhIQUhUcUM1ZmFkeDAyUlF6YUFsT3F2b0JLeGQxS3k0Z0VSS2x1c0FrUVZlcllabDIyK1NIdFdWVHFsaWZ0ZU9oZGdYSWF0T2VvS1dhUFlVNUVhWklXdVhGSjFaWXZPTkRTVElQbTU0WXR5QWhtdnJMeEU2ZTRVak9UZHJwclJuRFBRd0VXVi9pY1RRPT0iLCJtYWMiOiIxODUzN2Y3ZWViOTc1YTIxY2RjMjAwY2EwNzI1MDgyOTVjMDg1N2MyYzg1NmE0YWJlNjIwMTYwNzk0ZTNhNWFmIiwidGFnIjoiIn0="
+        }
+    ],
+    "bcrypt": {
+        "password": "correct horse battery staple",
+        "hash": "$2y$12$Hqp1O.PJlz7n8/bg19PTseN1kQ2GcMwgCaWZfQlgKOphEJrAdDZ3O"
+    }
+}

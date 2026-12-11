@@ -1,0 +1,40 @@
+package views
+
+import "fmt"
+
+// Shared pieces of the dashboard themes. Each theme keeps its own markup and classes from the
+// Vue version; forms post to the same routes and keep the same data-test hooks.
+
+templ addBlogForm(class string) {
+	<form id="add-blog" class={ class } method="post" action="/blogs" hx-swap="innerHTML show:none">
+		{ children... }
+	</form>
+}
+
+templ blogAction(id int64, action, test, class, label string) {
+	<form method="post" action={ actionURL(id, action) } hx-swap="innerHTML show:none" class="inline">
+		<button data-test={ fmt.Sprintf("%s-%d", test, id) } type="submit" class={ class }>{ label }</button>
+	</form>
+}
+
+func (d Dashboard) toggleLabel(active bool) string {
+	if active {
+		return d.T("blogs.btn_pause")
+	}
+	return d.T("blogs.btn_resume")
+}
+
+func (d Dashboard) activeLabel(active bool) string {
+	if active {
+		return d.T("blogs.active")
+	}
+	return d.T("blogs.paused")
+}
+
+func pick(cond bool, yes, no string) string {
+	if cond {
+		return yes
+	}
+	return no
+}
+

@@ -1,0 +1,83 @@
+package views
+
+import "strings"
+
+// FormErrors maps a field to a message: either a catalog key ("auth.failed") or literal text.
+type FormErrors map[string]string
+
+// Msg translates catalog keys and leaves literal messages untouched.
+func (p Page) Msg(m string) string {
+	if strings.Contains(m, " ") || !strings.Contains(m, ".") {
+		return m
+	}
+	return p.T(m)
+}
+
+templ AccountLayout(p Page) {
+	@Layout(p) {
+		<div class="account-layout">
+			<header>
+				<span class="account-brand">gblog</span>
+				@LocaleSelect(p, "", "locale-select")
+			</header>
+			<main class="account-card">
+				{ children... }
+			</main>
+		</div>
+	}
+}
+
+templ Login(p Page, email string, errs FormErrors) {
+	@AccountLayout(p) {
+		<h1>{ p.T("auth.login") }</h1>
+		<p class="account-intro">{ p.T("auth.intro") }</p>
+		<form method="post" action="/login" hx-boost="false">
+			<label for="login-email">{ p.T("auth.email") }</label>
+			<input id="login-email" name="email" type="email" value={ email } autocomplete="username" required autofocus/>
+			<label for="login-password">{ p.T("auth.password") }</label>
+			<input id="login-password" name="password" type="password" autocomplete="current-password" required/>
+			if errs["email"] != "" || errs["password"] != "" {
+				<p role="alert">
+					if strings.HasPrefix(errs["email"], "auth.") {
+						{ p.T(errs["email"]) }
+					} else {
+						{ p.T("auth.failed") }
+					}
+				</p>
+			}
+			<button data-test="login-submit" type="submit">{ p.T("auth.login") }</button>
+		</form>
+	}
+}
+
+func passwordError(p Page, m string) string {
+	if strings.HasPrefix(m, "auth.") {
+		return p.T(m)
+	}
+	return p.T("auth.password_min")
+}
+
+templ ChangePassword(p Page, errs FormErrors) {
+	@AccountLayout(p) {
+		<h1>{ p.T("auth.change_password") }</h1>
+		<p class="account-intro">{ p.T("auth.change_intro") }</p>
+		<form method="post" action="/account/password">
+			<label for="current-password">{ p.T("auth.current_password") }</label>
+			<input id="current-password" name="current_password" type="password" autocomplete="current-password" required/>
+			if errs["current_password"] != "" {
+				<p role="alert">{ passwordError(p, errs["current_password"]) }</p>
+			}
+			<label for="new-password">{ p.T("auth.new_password") }</label>
+			<input id="new-password" name="password" type="password" autocomplete="new-password" required minlength="12"/>
+			if errs["password"] != "" {
+				<p role="alert">{ passwordError(p, errs["password"]) }</p>
+			}
+			<label for="confirm-password">{ p.T("auth.confirm_password") }</label>
+			<input id="confirm-password" name="password_confirmation" type="password" autocomplete="new-password" required minlength="12"/>
+			<button data-test="password-submit" type="submit">{ p.T("auth.save_password") }</button>
+		</form>
+		<form method="post" action="/logout" class="account-signout-form">
+			<button type="submit" class="account-signout">{ p.T("auth.logout") }</button>
+		</form>
+	}
+}

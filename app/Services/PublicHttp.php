@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
@@ -45,7 +46,8 @@ class PublicHttp
                 },
             ]);
 
-            $response = Http::accept($accept)->withUserAgent('Larablogs/1.0')
+            // CURLOPT_RESOLVE pins the validated addresses; only the cURL handler honours it.
+            $response = Http::setHandler(new CurlHandler)->accept($accept)->withUserAgent('Larablogs/1.0')
                 ->connectTimeout(min(5, $timeout))->timeout($timeout)
                 ->withOptions([
                     'allow_redirects' => false,

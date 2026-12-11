@@ -1,0 +1,172 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/bcosta19/gblog/internal/i18n"
+	"github.com/bcosta19/gblog/internal/store"
+)
+
+const linearInput = "w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+
+templ rssIcon(class string) {
+	<svg class={ class } viewBox="0 0 24 24" aria-hidden="true"><path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19 7.38 20 6.18 20C5 20 4 19 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93v-2.83Z"></path></svg>
+}
+
+templ Linear(d Dashboard) {
+	<div class="min-h-screen bg-[#030712] text-slate-200 font-sans selection:bg-indigo-500 selection:text-white relative overflow-hidden">
+		<div class="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[400px] bg-gradient-to-b from-indigo-500/10 via-purple-500/5 to-transparent blur-3xl pointer-events-none"></div>
+		<div class="max-w-5xl mx-auto px-6 py-10 relative z-10 space-y-8">
+			<header class="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-white/5 pb-8">
+				<div class="flex items-center gap-3">
+					<div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+						@rssIcon("w-5 h-5 fill-current")
+					</div>
+					<div>
+						<div class="flex items-center gap-2">
+							<h1 class="text-xl font-semibold tracking-tight text-white">gblog</h1>
+							<span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-400">Radar</span>
+						</div>
+						<p class="text-xs text-slate-400">{ d.T("header.subtitle") }</p>
+					</div>
+				</div>
+				<div class="flex items-center gap-3 text-xs">
+					<div class="px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] flex items-center gap-2">
+						<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+						<span class="text-slate-400">{ d.T("stats.active") }:</span>
+						<span class="text-white font-medium">{ d.Stats.ActiveBlogs }</span>
+					</div>
+					<div class="px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.08] flex items-center gap-2">
+						<span class="text-slate-400">{ d.T("stats.articles") }:</span>
+						<span class="text-indigo-400 font-medium">{ d.Stats.TotalPosts }</span>
+					</div>
+				</div>
+			</header>
+			if d.Success != "" {
+				<div data-test="flash-success" class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/20 text-emerald-300 text-sm flex items-center gap-3">
+					<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+					<span>{ d.Success }</span>
+				</div>
+			}
+			if d.Error != "" {
+				<div data-test="flash-error" class="p-4 rounded-xl bg-rose-950/40 border border-rose-500/20 text-rose-300 text-sm flex items-center gap-3">
+					<span class="w-2 h-2 rounded-full bg-rose-400"></span>
+					<span>{ d.Error }</span>
+				</div>
+			}
+			if d.Info != "" {
+				<div data-test="flash-info" class="p-4 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-300 text-sm flex items-center gap-3">
+					<span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+					<span>{ d.Info }</span>
+				</div>
+			}
+			<section class="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-6 sm:p-7 shadow-2xl relative overflow-hidden">
+				<div class="flex items-center justify-between mb-5">
+					<div>
+						<h2 class="text-base font-semibold text-white">{ d.T("form.title") }</h2>
+						<p class="text-xs text-slate-400">{ d.T("form.subtitle") }</p>
+					</div>
+					<div class="hidden sm:flex items-center gap-2 text-xs text-slate-400">
+						<span>{ d.T("form.suggestions") }</span>
+						@suggest("laravel-news", "px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/5 transition") {
+								Laravel News
+							}
+						@suggest("overreacted", "px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/5 transition") {
+								Overreacted
+							}
+					</div>
+				</div>
+				@addBlogForm("space-y-4") {
+					<input type="hidden" name="title" value={ d.Form.Title }/>
+					<div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+						<div class="md:col-span-5">
+							<input name="url" value={ d.Form.URL } data-test="input-url" type="text" placeholder={ d.T("form.url_placeholder") } aria-label={ d.T("form.url_label") } class={ linearInput }/>
+							if d.Form.Errors["url"] != "" {
+								<p class="text-xs text-rose-400 mt-1">{ d.Form.Errors["url"] }</p>
+							}
+						</div>
+						<div class="md:col-span-4">
+							<input name="notify_email" value={ d.Form.NotifyEmail } data-test="input-email" type="email" placeholder={ d.T("form.email_placeholder") } aria-label={ d.T("form.email_label") } class={ linearInput }/>
+							if d.Form.Errors["notify_email"] != "" {
+								<p class="text-xs text-rose-400 mt-1">{ d.Form.Errors["notify_email"] }</p>
+							}
+						</div>
+						<div class="md:col-span-3">
+							<button data-test="submit-blog" type="submit" class="w-full h-full min-h-[42px] rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-medium text-sm transition shadow-lg shadow-indigo-500/20 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer">
+								<span>{ d.T("form.submit") }</span>
+							</button>
+						</div>
+					</div>
+				}
+			</section>
+			<div class="flex items-center p-1 rounded-xl bg-white/[0.03] border border-white/[0.08] w-fit">
+				<a data-test="tab-blogs" href={ tabURL("blogs") } class={ "px-4 py-1.5 rounded-lg text-xs font-medium transition", pick(d.Tab != "posts", "bg-white/10 text-white shadow-sm", "text-slate-400 hover:text-white") }>{ d.T("tabs.blogs") } ({ fmt.Sprint(len(d.Blogs)) })</a>
+				<a data-test="tab-posts" href={ tabURL("posts") } class={ "px-4 py-1.5 rounded-lg text-xs font-medium transition", pick(d.Tab == "posts", "bg-white/10 text-white shadow-sm", "text-slate-400 hover:text-white") }>{ d.T("tabs.posts") } ({ fmt.Sprint(len(d.Recent)) })</a>
+			</div>
+			if d.Tab != "posts" {
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					if len(d.Blogs) == 0 {
+						<div class="col-span-2 text-center py-16 border border-dashed border-white/10 rounded-2xl text-slate-500 text-sm">{ d.T("blogs.empty") }</div>
+					}
+					for _, blog := range d.Blogs {
+						@linearBlog(d, blog)
+					}
+				</div>
+			} else {
+				<div class="space-y-2">
+					if len(d.Recent) == 0 {
+						<div class="text-center py-16 border border-dashed border-white/10 rounded-2xl text-slate-500 text-sm">{ d.T("posts.empty") }</div>
+					}
+					for _, post := range d.Recent {
+						<div class="p-4 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04] transition flex items-center justify-between gap-4 text-xs">
+							<div class="min-w-0">
+								<div class="flex items-center gap-2 mb-1">
+									<span class="font-medium text-indigo-400">{ post.BlogTitle }</span>
+									<span class="text-slate-500">&bull;</span>
+									<span class="text-slate-500">{ i18n.FormatDate(d.L, post.PublishedAt.Ptr()) }</span>
+									if post.NotificationError.Valid {
+										<span data-test="notification-failed" class="text-[10px] px-2 py-0.5 rounded-full border bg-rose-500/10 text-rose-400 border-rose-500/20">{ d.T("posts.notification_failed") }</span>
+									}
+								</div>
+								<a href={ readURL(post.ID) } class="text-white font-medium hover:text-indigo-300 transition truncate block">{ post.Title }</a>
+							</div>
+							<a href={ readURL(post.ID) } class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs transition shrink-0">{ d.T("posts.open") }</a>
+						</div>
+					}
+				</div>
+			}
+		</div>
+	</div>
+}
+
+templ linearBlog(d Dashboard, blog store.DashboardBlog) {
+	<div class="rounded-2xl border border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.04] p-5 transition flex flex-col justify-between group">
+		<div>
+			<div class="flex items-start justify-between gap-3">
+				<div class="min-w-0">
+					<a href={ blogURL(blog.ID) } class="text-sm font-semibold text-white hover:text-indigo-400 transition truncate block">{ blog.Title }</a>
+					<span class="text-[11px] text-slate-500 block truncate mt-0.5">{ blog.FeedURL }</span>
+				</div>
+				<span class={ "text-[10px] px-2 py-0.5 rounded-full border shrink-0", pick(blog.IsActive, "bg-emerald-500/10 text-emerald-400 border-emerald-500/20", "bg-slate-800 text-slate-500 border-slate-700") }>{ d.activeLabel(blog.IsActive) }</span>
+			</div>
+			if blog.LatestPost != nil {
+				<div class="mt-4 p-3 rounded-xl bg-black/30 border border-white/5 text-xs">
+					<span class="text-[10px] text-slate-500 uppercase tracking-wider block">{ d.T("blogs.latest_article") }</span>
+					<a href={ readURL(blog.LatestPost.ID) } class="text-slate-200 hover:text-indigo-300 transition line-clamp-1 mt-0.5">{ blog.LatestPost.Title }</a>
+					<span class="text-[10px] text-slate-500 mt-0.5 block">{ i18n.FormatDate(d.L, blog.LatestPost.PublishedAt.Ptr()) }</span>
+				</div>
+			}
+			if blog.FailedNotificationsCount > 0 {
+				<p data-test="failed-notifications" role="alert" class="mt-3 p-3 rounded-xl bg-rose-950/40 border border-rose-500/20 text-rose-300 text-xs">{ d.T("blogs.notifications_failed", "count", blog.FailedNotificationsCount) }</p>
+			}
+		</div>
+		<div class="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-xs">
+			<span class="text-[11px] text-slate-500">{ d.T("blogs.checked") } { d.relative(blog.Blog) }</span>
+			<div class="flex items-center gap-1.5">
+				@blogAction(blog.ID, "check", "check", "px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs transition cursor-pointer", d.T("blogs.btn_check"))
+				@blogAction(blog.ID, "toggle", "toggle", "px-2 py-1 text-slate-400 hover:text-white text-xs transition cursor-pointer", d.toggleLabel(blog.IsActive))
+				@RemoveBlog(d.Page, blog.Blog, "px-2 py-1 text-rose-400/80 hover:text-rose-400 text-xs transition", "absolute right-0 z-10 mt-2 w-64 p-3 rounded-xl bg-slate-900 border border-white/10 shadow-2xl text-slate-200")
+			</div>
+		</div>
+	</div>
+}

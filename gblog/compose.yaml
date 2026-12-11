@@ -1,0 +1,38 @@
+name: gblog
+
+# One container replaces the Laravel app, worker and scheduler: `gblog serve` runs the web
+# server, the email worker and the hourly feed check, and migrates the database at start.
+services:
+  gblog:
+    image: gblog:${GBLOG_VERSION:-local}
+    build:
+      context: .
+      target: runtime
+    env_file:
+      - ${GBLOG_ENV_FILE:?Set the private production environment file}
+    volumes:
+      - ${GBLOG_DATA_DIR:?Set the persistent data directory}:/data
+    ports:
+      - "${GBLOG_NETBIRD_IPV4:?Set the NetBird IPv4}:${GBLOG_PORT:-80}:8080"
+      - "[${GBLOG_NETBIRD_IPV6:?Set the NetBird IPv6}]:${GBLOG_PORT:-80}:8080"
+      - "${GBLOG_TAILSCALE_IPV4:?Set the Tailscale IPv4}:${GBLOG_PORT:-80}:8080"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Longer than the 75 s shutdown grace, so an email being sent can finish.
+    stop_grace_period: 80s
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/gblog", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"

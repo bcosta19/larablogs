@@ -1,0 +1,15 @@
+{
+    "feed_url": "https://blog.example.com/feeds/main.xml",
+    "error": null,
+    "title": "Relative channel link",
+    "website_url": "https://blog.example.com/blog/",
+    "items": [
+        {
+            "guid": "abc",
+            "legacy_guid": null,
+            "title": "Item without link",
+            "url": "https://blog.example.com/blog/",
+            "published_at": null
+        }
+    ]
+}

@@ -1,0 +1,12 @@
+<rss version="2.0"><channel><title>Dates</title>
+<item><title>d1</title><link>https://e.example.com/1</link><pubDate>Sun, 01 Jan 2023 00:00:00 UT</pubDate></item>
+<item><title>d2</title><link>https://e.example.com/2</link><pubDate>1 Jan 2023 10:20:30 +0530</pubDate></item>
+<item><title>d3</title><link>https://e.example.com/3</link><pubDate>2023-01-02 03:04:05</pubDate></item>
+<item><title>d4</title><link>https://e.example.com/4</link><pubDate>2023-01-02T03:04:05</pubDate></item>
+<item><title>d5</title><link>https://e.example.com/5</link><pubDate>Mon, 2 Jan 2023 03:04 CEST</pubDate></item>
+<item><title>d6</title><link>https://e.example.com/6</link><pubDate>Monday, 02-Jan-23 03:04:05 UTC</pubDate></item>
+<item><title>d7</title><link>https://e.example.com/7</link><pubDate>Wed, 02 Jan 2023 03:04:05 +0000</pubDate></item>
+<item><title>d8</title><link>https://e.example.com/8</link><pubDate>2023-01-02T03:04:05.123456Z</pubDate></item>
+<item><title>d9</title><link>https://e.example.com/9</link><pubDate>Mon, 02 Jan 2023 03:04:05 Z</pubDate></item>
+<item><title>d10</title><link>https://e.example.com/10</link><pubDate>Jan 2, 2023</pubDate></item>
+</channel></rss>

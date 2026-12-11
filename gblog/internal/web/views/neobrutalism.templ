@@ -1,0 +1,146 @@
+package views
+
+import (
+	"fmt"
+
+	"github.com/bcosta19/gblog/internal/i18n"
+	"github.com/bcosta19/gblog/internal/store"
+)
+
+const neoInput = "w-full border-2 border-black bg-[#F8FAFC] px-3 py-2 text-xs font-bold focus:bg-white focus:outline-none shadow-[2px_2px_0px_0px_#000]"
+
+func neoTab(active bool) string {
+	return pick(active, "px-4 py-2 border-[2.5px] border-black shadow-[3px_3px_0px_0px_#000] transition bg-[#38BDF8] text-black translate-x-[1px] translate-y-[1px]",
+		"px-4 py-2 border-[2.5px] border-black shadow-[3px_3px_0px_0px_#000] transition bg-white hover:bg-[#F1F5F9]")
+}
+
+templ NeoBrutalism(d Dashboard) {
+	<div class="min-h-screen bg-[#FFFDF0] text-[#111827] font-sans selection:bg-[#FACC15] selection:text-black p-4 sm:p-8">
+		<div class="max-w-4xl mx-auto space-y-8">
+			<header class="border-[3px] border-black bg-[#FDE047] p-6 shadow-[5px_5px_0px_0px_#000] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+				<div>
+					<div class="inline-block bg-black text-white px-2 py-0.5 text-xs font-black uppercase tracking-wider mb-1">RSS Radar v1</div>
+					<h1 class="text-3xl sm:text-4xl font-black tracking-tight text-black">GBLOG!</h1>
+					<p class="text-xs font-bold text-black/80 mt-1">{ d.T("header.subtitle") }</p>
+				</div>
+				<div class="flex items-center gap-3">
+					<div class="border-2 border-black bg-white px-3 py-1.5 shadow-[3px_3px_0px_0px_#000] text-xs font-black uppercase">{ d.Stats.ActiveBlogs } { d.T("stats.active") }</div>
+					<div class="border-2 border-black bg-[#A7F3D0] px-3 py-1.5 shadow-[3px_3px_0px_0px_#000] text-xs font-black uppercase">{ d.Stats.TotalPosts } { d.T("stats.articles") }</div>
+				</div>
+			</header>
+			if d.Success != "" {
+				<div data-test="flash-success" class="border-[3px] border-black bg-[#BBF7D0] p-4 shadow-[4px_4px_0px_0px_#000] text-xs font-black">🎉 { d.Success }</div>
+			}
+			if d.Error != "" {
+				<div data-test="flash-error" class="border-[3px] border-black bg-[#FECDD3] p-4 shadow-[4px_4px_0px_0px_#000] text-xs font-black">💥 { d.Error }</div>
+			}
+			if d.Info != "" {
+				<div data-test="flash-info" class="border-[3px] border-black bg-[#BAE6FD] p-4 shadow-[4px_4px_0px_0px_#000] text-xs font-black">ℹ { d.Info }</div>
+			}
+			<section class="border-[3px] border-black bg-white p-6 shadow-[6px_6px_0px_0px_#000]">
+				<h2 class="text-lg font-black uppercase tracking-wide mb-1">{ d.T("form.title") }</h2>
+				<p class="text-xs font-medium text-slate-600 mb-5">{ d.T("form.subtitle") }</p>
+				@addBlogForm("space-y-4") {
+					<div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+						<div class="md:col-span-5">
+							<label for="neo-url" class="block text-xs font-black uppercase mb-1">{ d.T("form.url_label") }</label>
+							<input id="neo-url" name="url" value={ d.Form.URL } data-test="input-url" type="text" placeholder="https://..." class={ neoInput }/>
+							if d.Form.Errors["url"] != "" {
+								<p class="text-xs text-rose-600 font-bold mt-1">{ d.Form.Errors["url"] }</p>
+							}
+						</div>
+						<div class="md:col-span-4">
+							<label for="neo-email" class="block text-xs font-black uppercase mb-1">{ d.T("form.email_label") }</label>
+							<input id="neo-email" name="notify_email" value={ d.Form.NotifyEmail } data-test="input-email" type="email" placeholder={ d.T("form.email_placeholder") } class={ neoInput }/>
+							if d.Form.Errors["notify_email"] != "" {
+								<p class="text-xs text-rose-600 font-bold mt-1">{ d.Form.Errors["notify_email"] }</p>
+							}
+						</div>
+						<div class="md:col-span-3">
+							<label for="neo-title" class="block text-xs font-black uppercase mb-1">{ d.T("form.title_label") }</label>
+							<input id="neo-title" name="title" value={ d.Form.Title } data-test="input-title" type="text" placeholder={ d.T("form.title_placeholder") } class={ neoInput }/>
+						</div>
+					</div>
+					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+						<div class="flex items-center gap-2 text-xs font-bold">
+							<span>{ d.T("form.suggestions") }</span>
+							@suggest("laravel-news", "underline hover:bg-[#FEF08A] px-1") {
+								Laravel News
+							}
+							@suggest("overreacted", "underline hover:bg-[#FEF08A] px-1") {
+								Overreacted
+							}
+						</div>
+						<button data-test="submit-blog" type="submit" class="px-6 py-2.5 border-[2.5px] border-black bg-[#F43F5E] hover:bg-[#E11D48] text-white font-black text-xs uppercase tracking-wider shadow-[4px_4px_0px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_0px_#000] transition disabled:opacity-50 cursor-pointer">{ d.T("form.submit") }</button>
+					</div>
+				}
+			</section>
+			<div class="flex gap-2 text-xs font-black uppercase">
+				<a data-test="tab-blogs" href={ tabURL("blogs") } class={ neoTab(d.Tab != "posts") }>{ d.T("tabs.blogs") } ({ fmt.Sprint(len(d.Blogs)) })</a>
+				<a data-test="tab-posts" href={ tabURL("posts") } class={ neoTab(d.Tab == "posts") }>{ d.T("tabs.posts") } ({ fmt.Sprint(len(d.Recent)) })</a>
+			</div>
+			if d.Tab != "posts" {
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					if len(d.Blogs) == 0 {
+						<div class="col-span-2 border-[3px] border-black border-dashed bg-white p-10 text-center text-xs font-black uppercase">{ d.T("blogs.empty") }</div>
+					}
+					for _, blog := range d.Blogs {
+						@neoBlog(d, blog)
+					}
+				</div>
+			} else {
+				<div class="space-y-3">
+					if len(d.Recent) == 0 {
+						<div class="border-[3px] border-black border-dashed bg-white p-10 text-center text-xs font-black uppercase">{ d.T("posts.empty") }</div>
+					}
+					for _, post := range d.Recent {
+						<div class="border-[2.5px] border-black bg-white p-4 shadow-[3px_3px_0px_0px_#000] flex items-center justify-between gap-4 text-xs">
+							<div>
+								<div class="flex items-center gap-2 mb-1 flex-wrap">
+									<span class="font-black bg-[#FDE047] border border-black px-1.5 py-0.2">{ post.BlogTitle }</span>
+									<span class="text-slate-500 font-bold">{ i18n.FormatDate(d.L, post.PublishedAt.Ptr()) }</span>
+									if post.NotificationError.Valid {
+										<span data-test="notification-failed" class="font-black uppercase bg-[#FECDD3] border border-black px-1.5 py-0.2">{ d.T("posts.notification_failed") }</span>
+									}
+								</div>
+								<a href={ readURL(post.ID) } class="font-black text-sm hover:underline block">{ post.Title }</a>
+							</div>
+							<a href={ readURL(post.ID) } class="border-2 border-black bg-[#C4B5FD] px-3 py-1.5 font-black uppercase shadow-[2px_2px_0px_0px_#000] hover:bg-[#A78BFA] shrink-0">{ d.T("posts.open") }</a>
+						</div>
+					}
+				</div>
+			}
+		</div>
+	</div>
+}
+
+templ neoBlog(d Dashboard, blog store.DashboardBlog) {
+	<div class="border-[3px] border-black bg-white p-5 shadow-[4px_4px_0px_0px_#000] flex flex-col justify-between">
+		<div>
+			<div class="flex items-start justify-between gap-2">
+				<div class="min-w-0">
+					<a href={ blogURL(blog.ID) } class="text-base font-black hover:underline block">{ blog.Title }</a>
+					<span class="text-[11px] font-bold text-slate-500 truncate block mt-0.5">✉ { blog.NotifyEmail }</span>
+				</div>
+				<span class={ "text-[10px] font-black uppercase border-2 border-black px-2 py-0.5 shadow-[2px_2px_0px_0px_#000]", pick(blog.IsActive, "bg-[#86EFAC]", "bg-[#E2E8F0]") }>{ d.activeLabel(blog.IsActive) }</span>
+			</div>
+			if blog.LatestPost != nil {
+				<div class="mt-3 p-2.5 border-2 border-black bg-[#FEF9C3] text-xs">
+					<span class="text-[10px] font-black uppercase block">{ d.T("blogs.latest_article") }</span>
+					<a href={ readURL(blog.LatestPost.ID) } class="font-bold underline line-clamp-1">{ blog.LatestPost.Title }</a>
+				</div>
+			}
+			if blog.FailedNotificationsCount > 0 {
+				<p data-test="failed-notifications" role="alert" class="mt-3 p-2.5 border-2 border-black bg-[#FECDD3] text-xs font-black">💥 { d.T("blogs.notifications_failed", "count", blog.FailedNotificationsCount) }</p>
+			}
+		</div>
+		<div class="mt-4 pt-3 border-t-2 border-black flex items-center justify-between text-xs font-black">
+			<span class="text-slate-500 text-[10px]">{ d.T("blogs.checked") } { d.relative(blog.Blog) }</span>
+			<div class="flex items-center gap-2">
+				@blogAction(blog.ID, "check", "check", "px-2.5 py-1 border-2 border-black bg-[#E0E7FF] hover:bg-[#C7D2FE] shadow-[2px_2px_0px_0px_#000] text-[11px] cursor-pointer", d.T("blogs.btn_check"))
+				@blogAction(blog.ID, "toggle", "toggle", "px-2 py-1 text-slate-700 hover:underline text-[11px] cursor-pointer", d.toggleLabel(blog.IsActive))
+				@RemoveBlog(d.Page, blog.Blog, "px-2 py-1 text-rose-600 hover:underline text-[11px]", "absolute right-0 z-10 mt-2 w-64 p-3 border-[3px] border-black bg-white shadow-[4px_4px_0px_0px_#000] text-black font-bold")
+			</div>
+		</div>
+	</div>
+}

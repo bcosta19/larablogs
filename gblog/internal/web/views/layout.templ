@@ -1,0 +1,75 @@
+package views
+
+import "github.com/bcosta19/gblog/internal/i18n"
+
+// Page holds what every page needs.
+type Page struct {
+	L     i18n.Locale
+	Title string
+	Dark  bool
+	// Back is where preference forms return to (the current path and query).
+	Back string
+}
+
+func (p Page) T(key string, params ...any) string { return i18n.T(p.L, key, params...) }
+
+func title(t string) string {
+	if t == "" {
+		return "gblog"
+	}
+	return t + " - gblog"
+}
+
+templ Layout(p Page) {
+	<!DOCTYPE html>
+	<html lang={ string(p.L) } class={ templ.KV("dark", p.Dark) }>
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="htmx-config" content='{"historyCacheSize":0,"responseHandling":[{"code":"204","swap":false},{"code":"[2345]..","swap":true}]}'/>
+			<link rel="icon" href="/favicon.ico" sizes="any"/>
+			<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+			<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+			<link rel="preload" href="/static/fonts/instrument-sans-400.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+			<link rel="stylesheet" href={ Asset("app.css") }/>
+			<script src={ Asset("htmx.min.js") } defer></script>
+			<title>{ title(p.Title) }</title>
+		</head>
+		<body class="font-sans antialiased" hx-boost="true">
+			{ children... }
+		</body>
+	</html>
+}
+
+// LocaleSelect is the language picker. Without JavaScript the "apply" button submits it; with
+// htmx a change submits it and the server answers with a full refresh.
+templ LocaleSelect(p Page, class string, dusk string) {
+	<form method="post" action="/preferences" hx-post="/preferences" hx-trigger="change" hx-swap="none" class="inline-flex items-center gap-1">
+		<input type="hidden" name="back" value={ p.Back }/>
+		<select name="locale" aria-label={ p.T("reader.language") } class={ class } data-test={ dusk }>
+			for _, l := range i18n.Available {
+				<option value={ string(l.Code) } selected?={ l.Code == p.L }>{ l.Flag } { l.Name }</option>
+			}
+		</select>
+		<noscript><button type="submit">{ p.T("theme.apply") }</button></noscript>
+	</form>
+}
+
+// PostButton is a button that POSTs to action (logout, toggles...).
+templ PostButton(action, class, label, dusk string) {
+	<form method="post" action={ templ.SafeURL(action) } class="inline">
+		<button type="submit" class={ class } data-test={ dusk }>{ label }</button>
+	</form>
+}
+
+templ ErrorPage(p Page, status int, message string) {
+	@Layout(p) {
+		<div class="reading-layout">
+			<main class="reading-main">
+				<p class="reading-muted">{ status }</p>
+				<h1 class="text-4xl font-serif my-4">{ message }</h1>
+				<a href="/" class="underline">{ p.T("reader.home") }</a>
+			</main>
+		</div>
+	}
+}

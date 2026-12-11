@@ -1,0 +1,54 @@
+name: gblog
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'gblog/**'
+      - 'mise.toml'
+      - '.github/workflows/gblog.yml'
+  pull_request:
+    paths:
+      - 'gblog/**'
+      - 'mise.toml'
+      - '.github/workflows/gblog.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: gblog pipeline
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gblog
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: gblog/go.mod
+          cache-dependency-path: gblog/go.sum
+
+      - name: Install Tailwind CSS standalone (version pinned in mise.toml)
+        run: |
+          version="$(sed -n 's/^"aqua:tailwindlabs\/tailwindcss" = "\(.*\)"$/\1/p' ../mise.toml)"
+          curl -fsSL -o "$RUNNER_TEMP/tailwindcss" \
+            "https://github.com/tailwindlabs/tailwindcss/releases/download/v${version}/tailwindcss-linux-x64"
+          chmod +x "$RUNNER_TEMP/tailwindcss"
+          echo "TAILWINDCSS=$RUNNER_TEMP/tailwindcss" >> "$GITHUB_ENV"
+
+      # Ubuntu's AppArmor blocks the unprivileged user namespaces Chrome's sandbox needs; allow
+      # them on the runner instead of running the browser with --no-sandbox.
+      - name: Allow the Chrome sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Quality, tests and browser tests
+        run: bin/ci
+        env:
+          GBLOG_BROWSER_TESTS: '1'

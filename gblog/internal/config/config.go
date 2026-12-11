@@ -18,6 +18,7 @@ type Config struct {
 	DBPath       string // DB_DATABASE
 	Listen       string // GBLOG_LISTEN
 	SecureCookie bool   // GBLOG_SECURE_COOKIES
+	Locale       string // APP_LOCALE: language of messages written outside a request (CLI, scheduler)
 }
 
 func (c Config) Production() bool { return c.Env == "production" }
@@ -30,6 +31,7 @@ func Load() (Config, error) {
 		DBPath:       getenv("DB_DATABASE", "database/database.sqlite"),
 		Listen:       getenv("GBLOG_LISTEN", ":8080"),
 		SecureCookie: getenv("GBLOG_SECURE_COOKIES", "false") == "true",
+		Locale:       getenv("APP_LOCALE", "en"),
 	}
 	raw := os.Getenv("APP_KEY")
 	if raw == "" {

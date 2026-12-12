@@ -33,7 +33,7 @@ func TestMigrateFreshDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ran) != 3 {
+	if len(ran) != 4 {
 		t.Fatalf("ran %v", ran)
 	}
 	got := tables(t, d)
@@ -50,7 +50,7 @@ func TestMigrateFreshDatabase(t *testing.T) {
 	}
 }
 
-func TestMigrateKeepsLaravelSchema(t *testing.T) {
+func TestMigrateAdoptsLaravelDatabase(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "laravel.sqlite")
 	d, err := Open(path)
 	if err != nil {
@@ -76,8 +76,15 @@ func TestMigrateKeepsLaravelSchema(t *testing.T) {
 		t.Fatalf("existing rows lost: %d", n)
 	}
 	got := tables(t, d)
-	if !got["go_jobs"] || !got["jobs"] || !got["migrations"] {
-		t.Fatalf("tables after migrate: %v", got)
+	for _, want := range []string{"users", "blogs", "blog_posts", "mail_settings", "mail_test_results", "go_jobs", "go_sessions"} {
+		if !got[want] {
+			t.Errorf("missing table %s", want)
+		}
+	}
+	for _, gone := range []string{"migrations", "jobs", "job_batches", "failed_jobs", "cache", "cache_locks", "sessions", "password_reset_tokens"} {
+		if got[gone] {
+			t.Errorf("Laravel table %s left behind", gone)
+		}
 	}
 }
 

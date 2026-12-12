@@ -143,6 +143,17 @@ func (b *browser) click(sel string) {
 	evalAs[bool](b, fmt.Sprintf(`document.querySelector(%q).click()`, sel))
 }
 
+// clickAndLoad clicks something that loads a new page and waits until that page has replaced the
+// current one. Waiting for text instead is not enough when the old page already shows it (the
+// browser's own language is often the one being picked), and the next click would then land on a
+// page that is going away.
+func (b *browser) clickAndLoad(sel string) {
+	b.t.Helper()
+	evalAs[bool](b, `(document.documentElement.dataset.stale = '1', true)`)
+	b.click(sel)
+	b.until(`document.readyState === 'complete' && !document.documentElement.dataset.stale`)
+}
+
 func hook(name string) string { return `[data-test="` + name + `"]` }
 
 // until waits for a JavaScript condition to become true.
@@ -458,7 +469,7 @@ func TestBrowserWorksWithoutJavaScript(t *testing.T) {
 	b.visit("/")
 	b.waitFor(hook("locale-select"))
 	b.run(chromedp.SetValue(chromedp.CSS(hook("locale-select")), "en"))
-	b.click(`form[action="/preferences"] noscript button, form[action="/preferences"] button[type="submit"]`)
+	b.clickAndLoad(`form[action="/preferences"] noscript button, form[action="/preferences"] button[type="submit"]`)
 	b.waitText("Subscribe a new publication")
 	b.click(hook("toggle-1"))
 	b.waitText("Paused Reader fixture.")

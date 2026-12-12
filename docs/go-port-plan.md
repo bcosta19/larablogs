@@ -14,21 +14,24 @@ Princípios:
    em produção. O Laravel é a referência de comportamento até o corte. Depois o Go sobe para a raiz e o
    repo é renomeado (fase 8).
 
-## Estado (2026-12-11)
+## Estado (2026-12-12)
 
-Fases 0 a 6 feitas no branch `feat/gblog`, em commits pequenos, com `gblog/bin/ci` passando: gofmt,
-vet, staticcheck, govulncheck, `go test -race`, testes de navegador e checagem de que o templ e o CSS
-gerados estão em dia. As fases 7 (corte no homelab) e 8 (remover o Laravel e renomear o repo no
-GitHub) **não foram executadas**: mexem em produção e no GitHub e são difíceis de desfazer. Seguem
-descritas abaixo para quando o dono decidir.
+Fases 0 a 6 feitas no branch `feat/gblog` (PRs #10 e #11), em commits pequenos, com `gblog/bin/ci`
+passando: gofmt, vet, staticcheck, govulncheck, `go test -race`, testes de navegador e checagem de
+que o templ e o CSS gerados estão em dia.
+
+**Fase 7 feita em 2026-12-12**: o homelab roda o gblog (`471ce76`) no lugar da stack PHP. Detalhes e
+números na seção 7.1. No mesmo dia, o repo no GitHub foi renomeado para `bcosta19/gblog` (passo 4 da
+fase 8, adiantado porque não afeta o rollback). O `.ai-memory.toml` fixa a identidade antiga
+(`github.com/bcosta19/larablogs`), então a memória continua no projeto `bcosta19-larablogs`. O resto
+da fase 8 (remover o Laravel e subir o `gblog/` para a raiz) espera algumas semanas sem rollback.
 
 Paridade do `check` validada numa cópia do banco local de desenvolvimento (4 feeds reais): PHP e Go
 encontraram os mesmos 35 posts (GUID, título, URL e data idênticos) e enfileiraram 35 alertas cada um.
 Depois, o Go sobre o banco verificado pelo PHP, e o PHP sobre o banco verificado pelo Go, encontraram
 0 posts novos. Ainda falta repetir isso numa cópia do banco de produção, no corte.
 
-Medido localmente, num banco novo: imagem de 32,5 MB e container ocioso com ~6 MB de memória. A
-comparação com a stack PHP no homelab fica para a fase 7.
+Repetido numa cópia do banco de produção no corte: ver a seção 7.1.
 
 ### O que mudou em relação ao plano
 
@@ -283,8 +286,10 @@ como está. O Dockerfile e o Compose do gblog ficam em `gblog/` até a fase 8.
 2. Outro commit faz `git mv gblog/* .`, mantendo o histórico, e ajusta caminhos no CI e no Compose.
 3. Reescrever `README.md`, `README.pt-BR.md` e `AGENTS.md` para o gblog (sai o bloco do Laravel Boost,
    saem `boost.json` e `opencode.json` se não forem mais usados).
-4. Renomear o repo no GitHub de `larablogs` para `gblog` (o GitHub redireciona a URL antiga),
-   atualizar o `origin` e renomear a pasta local para `~/Projects/gblog`.
+4. ~~Renomear o repo no GitHub de `larablogs` para `gblog` e atualizar o `origin`~~ (feito em
+   2026-12-12). Falta renomear a pasta local para `~/Projects/gblog` e decidir a memória: manter o
+   `.ai-memory.toml` apontando para a identidade antiga ou renomear o projeto com
+   `ai-memory rename-project` e conferir o resultado com `ai-memory doctor`.
 5. Atualizar a linha do projeto no `~/Projects/AGENTS.md` (pasta, nome no ai-memory `bcosta19-gblog`,
    nome antigo `larablogs`, stack Go/templ/SQLite).
 6. Num banco já sem rollback possível, uma migration remove as tabelas do Laravel que ficaram sem uso
@@ -313,7 +318,29 @@ como está. O Dockerfile e o Compose do gblog ficam em `gblog/` até a fase 8.
    envio de e-mail de teste e leitor.
 6. Acompanhar a primeira rodada de hora em hora pelos logs.
 
-Rollback: parar o Go, esvaziar `go_jobs` (ou aceitar perder alertas pendentes) e religar a stack PHP.
+### 7.1 Como foi o corte (2026-12-12)
+
+No homelab, o PHP fica em `~/larablogs` (`releases/<sha>`, `current`, `shared/`, `backups/`) e o gblog
+segue o mesmo layout em `~/gblog`: `releases/<sha>` vem de `git archive HEAD:gblog`, a imagem é
+construída lá (`docker build --target runtime -t gblog:<sha> .`) e `shared/compose.env` é o
+`compose.env` do PHP com `LARABLOGS_*` trocado por `GBLOG_*` (sem `STORAGE_DIR`). O `GBLOG_ENV_FILE`
+aponta para o mesmo `production.env` e o `GBLOG_DATA_DIR`, para o mesmo diretório de dados.
+
+1. Paridade numa cópia (`VACUUM INTO`) do banco de produção: `blogs:check` do PHP e `gblog check`
+   rodaram ao mesmo tempo, cada um na sua cópia. Os dois acharam 0 artigos novos e 0 falhas, e os
+   2.387 posts e os 6 blogs ficaram idênticos (só `last_checked_at` mudou; os 2 blogs pausados nem
+   isso). Nenhum job foi enfileirado.
+2. `gblog serve` na cópia, em loopback: `/up` e `/login` 200, rotas protegidas redirecionam para o
+   login, `healthcheck` ok.
+3. Corte: backup `backups/precutover-gblog-<ts>.sqlite`, `compose stop scheduler`, `jobs` = 0,
+   `compose stop worker app` (os containers PHP continuam criados para o rollback) e
+   `compose up -d --no-build` do gblog. As migrations `0001_core`, `0002_go_jobs` e `0003_go_sessions`
+   foram aplicadas ao subir. `/up` e `/login` responderam 200 nos três binds de VPN, e
+   `gblog check` achou 0 artigos novos. A primeira rodada de hora em hora (15:00 UTC) também achou 0 artigos
+   novos e 0 falhas.
+
+Rollback: parar o Go, esvaziar `go_jobs` (ou aceitar perder alertas pendentes) e religar a stack PHP
+(`cd ~/larablogs/current && docker compose --env-file ~/larablogs/shared/compose.env start`).
 O schema continua compatível e as tabelas `go_*` são ignoradas pelo Laravel. Remover `jobs`/`sessions`
 do Laravel só depois de algumas semanas estáveis.
 
@@ -328,6 +355,16 @@ Antes e depois, no homelab:
 - CPU ociosa média em 1 h (`docker stats` amostrado).
 
 Registrar os números no README do gblog.
+
+Medido no corte (2026-12-12, 6 blogs, 2.387 posts):
+
+| | Stack PHP (3 containers) | gblog |
+|---|---|---|
+| Imagem | 794 MB | 31,6 MB |
+| Memória ociosa | ~84 MB (app 36,9 + worker 35,9 + scheduler 11,2) | ~8 MB |
+| `/up` e `/login` em loopback | | 2-3 ms |
+
+Faltam o peso das páginas autenticadas, os tempos de `/` e do leitor e a CPU ociosa média em 1 h.
 
 ## 9. Fora do escopo (por enquanto)
 

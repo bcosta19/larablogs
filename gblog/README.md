@@ -69,5 +69,11 @@ The switch from the PHP stack and the rollback are described in section 7 of the
 
 ## Footprint
 
-Measured locally on a fresh database: the image is 32.5 MB and the idle container uses about 6 MB
-of memory. The homelab comparison with the PHP stack is still to be done (plan, section 8).
+Measured on the homelab at the switch (2026-12-12, 6 blogs, 2,387 posts):
+
+| | PHP stack (app + worker + scheduler) | gblog |
+|---|---|---|
+| Image | 794 MB | 31.6 MB |
+| Idle memory | ~84 MB | ~8 MB |
+
+The switch itself, and the rollback, are recorded in section 7.1 of the plan.

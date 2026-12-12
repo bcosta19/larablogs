@@ -68,8 +68,8 @@ Paste any blog or RSS/Atom feed URL to track new posts and receive instant alert
 
 ### 1. Clone the repository
 ```sh
-git clone git@github.com:bcosta19/larablogs.git
-cd larablogs
+git clone git@github.com:bcosta19/gblog.git
+cd gblog
 ```
 
 ### 2. Install dependencies

@@ -68,8 +68,8 @@ Basta colar a URL de qualquer blog ou feed RSS para acompanhar novas postagens e
 
 ### 1. Clonar o repositório
 ```sh
-git clone git@github.com:bcosta19/larablogs.git
-cd larablogs
+git clone git@github.com:bcosta19/gblog.git
+cd gblog
 ```
 
 ### 2. Instalar dependências

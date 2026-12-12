@@ -1,0 +1,5 @@
+# Keep this checkout's memory in the project created while the repository was
+# github.com/bcosta19/larablogs (renamed to gblog on 2026-12-12).
+workspace = "default"
+project = "bcosta19-larablogs"
+identity = "github.com/bcosta19/larablogs"

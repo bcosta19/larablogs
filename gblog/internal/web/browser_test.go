@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,7 @@ type browser struct {
 	ctx context.Context
 }
 
-const step = 15 * time.Second
+const step = 30 * time.Second
 
 func newBrowser(t *testing.T, signedIn bool) *browser {
 	t.Helper()
@@ -35,7 +36,14 @@ func newBrowser(t *testing.T, signedIn bool) *browser {
 		}
 	}
 	e := newEnv(t)
-	alloc, cancelAlloc := chromedp.NewExecAllocator(context.Background(), chromedp.DefaultExecAllocatorOptions[:]...)
+	// CI runners have no session bus: without this, Chrome retries dbus and can
+	// stall before answering (observed: ErrStartTimeout on a cold first launch).
+	// The start timeout is raised above chromedp's 30s for the same slow runners.
+	allocOpts := append(slices.Clone(chromedp.DefaultExecAllocatorOptions[:]),
+		chromedp.StartTimeout(2*time.Minute),
+		chromedp.Env("DBUS_SESSION_BUS_ADDRESS=/dev/null"),
+	)
+	alloc, cancelAlloc := chromedp.NewExecAllocator(context.Background(), allocOpts...)
 	ctx, cancelCtx := chromedp.NewContext(alloc)
 	t.Cleanup(func() { cancelCtx(); cancelAlloc() })
 	// The first call starts the browser; it must not carry a timeout.
@@ -87,7 +95,42 @@ func (b *browser) visit(path string) { b.run(chromedp.Navigate(b.http.URL + path
 
 func (b *browser) waitFor(sel string) { b.run(chromedp.WaitVisible(chromedp.CSS(sel))) }
 
-func (b *browser) click(sel string) { b.run(chromedp.Click(chromedp.CSS(sel))) }
+type clickPoint struct {
+	X   float64 `json:"x"`
+	Y   float64 `json:"y"`
+	Hit bool    `json:"hit"`
+}
+
+// click presses the real mouse at the element's centre, but only once the
+// centre is verified to hit the element. A bare coordinate click proved
+// flaky on CI Chrome: layout can shift between measuring the target and
+// dispatching the mouse, and the click is lost entirely (no navigation,
+// observed with the tab anchors under hx-boost). Waiting for the fonts
+// settles that shift; if the hit test still fails, fall back to a DOM
+// click, which htmx's delegated handlers and form submission still answer.
+// The caller's next wait asserts the outcome either way.
+func (b *browser) click(sel string) {
+	b.t.Helper()
+	b.waitFor(sel)
+	b.until("document.fonts.status === 'loaded'")
+	for range 5 {
+		p := evalAs[clickPoint](b, fmt.Sprintf(`(() => {
+			const el = document.querySelector(%q);
+			if (!el) return {x: 0, y: 0, hit: false};
+			el.scrollIntoView({block: 'center', inline: 'center'});
+			const r = el.getBoundingClientRect();
+			const x = r.left + r.width / 2, y = r.top + r.height / 2;
+			const top = document.elementFromPoint(x, y);
+			return {x, y, hit: !!top && (top === el || el.contains(top))};
+		})()`, sel))
+		if p.Hit {
+			b.run(chromedp.MouseClickXY(p.X, p.Y))
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	evalAs[bool](b, fmt.Sprintf(`document.querySelector(%q).click()`, sel))
+}
 
 func hook(name string) string { return `[data-test="` + name + `"]` }
 
@@ -96,7 +139,7 @@ func hook(name string) string { return `[data-test="` + name + `"]` }
 // wait then starts again on the new page.
 func (b *browser) until(expr string) {
 	b.t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(step)
 	for {
 		ctx, cancel := context.WithDeadline(b.ctx, deadline)
 		_, err := chromedp.Run(ctx, chromedp.Poll[chromedp.Void](expr, chromedp.WithPollingTimeout(time.Until(deadline))))
@@ -105,10 +148,22 @@ func (b *browser) until(expr string) {
 			return
 		}
 		if time.Now().After(deadline) {
-			b.t.Fatalf("waiting for %s: %v", expr, err)
+			b.t.Fatalf("waiting for %s: %v\npage: %s", expr, err, b.snapshot())
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// snapshot is a best-effort dump of where the page is when a wait times out,
+// so a CI flake shows whether navigation happened instead of only the timeout.
+func (b *browser) snapshot() string {
+	ctx, cancel := context.WithTimeout(b.ctx, 5*time.Second)
+	defer cancel()
+	s, err := chromedp.Run(ctx, chromedp.Evaluate[string](`location.href + ' | ' + (document.body ? document.body.innerText.slice(0, 2000) : '<no body>')`))
+	if err != nil {
+		return fmt.Sprintf("<unavailable: %v>", err)
+	}
+	return s
 }
 
 func (b *browser) waitText(text string) {

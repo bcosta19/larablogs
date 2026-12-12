@@ -1,7 +1,15 @@
 .git
+.github
+.agents
+.claude
+.codex
+.pi
+docs
 bin/gblog
 tmp
+database
 internal/feed/testdata/corpus
 *.sqlite*
 .env
 .env.*
+*.md

@@ -1,162 +1,79 @@
-<p align="center">
-  <img src="public/favicon.svg" width="96" height="96" alt="Larablogs icon">
-</p>
-<h1 align="center">Larablogs</h1>
-<p align="center"><strong>Personal web & RSS feed radar with instant email notifications.</strong></p>
-<p align="center">
-  <a href="#what-you-can-do">Features</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#background-scheduler">Background Scheduler</a> ·
-  <a href="#stack-and-requirements">Stack</a> ·
-  <a href="#tests">Tests</a> ·
-  <a href="README.pt-BR.md">Português</a>
-</p>
+# gblog
 
-A personal web publication and feed monitor built with **PHP 8.5, Laravel 13, Vue.js 3, Inertia.js and Tailwind CSS v4**.
-Paste any blog or RSS/Atom feed URL to track new posts and receive instant alerts straight to your inbox, featuring intelligent anti-spam baseline sync and a distraction-free editorial interface with multi-language and dark mode support.
+The Go port of Larablogs: a single-owner blog/RSS radar that discovers feeds, checks them every hour
+and emails new articles. One static binary serves server-rendered HTML (templ + Tailwind, htmx for
+small enhancements, everything works without JavaScript), runs the email worker and the hourly check,
+and stores everything in the same SQLite database the Laravel app uses.
 
----
+It lives in `gblog/` while the Laravel app is still the production reference. The plan, the parity
+notes and the remaining phases are in [`../docs/go-port-plan.md`](../docs/go-port-plan.md).
 
-## Screenshots
-
-<p align="center">
-  <img src="docs/screenshots/larablogs-dark.png" alt="Larablogs in Default Dark Theme (Midnight Editorial) with monitored publications, stamps and stats" width="100%">
-</p>
-
-*Default Dark Theme (Midnight Editorial) — classical typography, high-contrast stamps for dark favicons, and manual verification triggers.*
-
-<p align="center">
-  <img src="docs/screenshots/larablogs-posts.png" alt="Larablogs - Recent Articles Tab" width="100%">
-</p>
-
-*Recent Articles tab — see which blog published each article and its notification status.*
-
-<p align="center">
-  <img src="docs/screenshots/larablogs-light.png" alt="Larablogs in Light Theme (Warm Ivory Paper)" width="100%">
-</p>
-
-*Optional Light Mode rendered in traditional warm ivory newsprint.*
-
----
-
-## What you can do
-
-| Feature | In Larablogs |
-|---|---|
-| **Smart Feed Discovery** | Enter just the blog URL (e.g., `https://laravel-news.com`); the engine automatically parses HTML for RSS/Atom `<link>` tags and common endpoints (`/feed`, `/rss`, `/atom.xml`). |
-| **Anti-Spam Baseline** | Upon subscription, existing published posts are captured as a starting baseline without sending bulk historic emails. Only *new* articles published thereafter trigger alerts. |
-| **Editorial Aesthetics** | Classical newspaper & literary journal typography with native Dark Theme (*Midnight Editorial*) as default, and instant 1-click toggle to Light Mode with `localStorage` persistence. |
-| **Multi-Language (i18n)** | Seamless real-time switching between 5 languages: 🇺🇸 English, 🇧🇷 Portuguese, 🇪🇸 Spanish, 🇫🇷 French, and 🇩🇪 German, with localized dates and relative timestamps. |
-| **Email Alerts** | New articles are queued in SQLite. The worker retries failed sends and the dashboard identifies delivery failures. No Redis required. |
-| **Individual Control** | On-demand manual checking (*Check now* button), pause/resume toggling, and publication deletion with confirmation. |
-
----
-
-## Stack and requirements
-
-- **PHP**: 8.5.x
-- **Node.js**: 24.x
-- **Laravel**: 13.x
-- **Frontend**: Vue.js 3, Inertia.js 3, Tailwind CSS v4, Vite
-- **Database**: SQLite (zero-config, stored in `database/database.sqlite`)
-- **Version Management**: `mise` (`mise.toml`)
-
----
-
-## Installation
-
-### 1. Clone the repository
-```sh
-git clone git@github.com:bcosta19/gblog.git
-cd gblog
-```
-
-### 2. Install dependencies
-```sh
-composer install
-npm install
-```
-
-### 3. Setup environment and database
-```sh
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate
-```
-
-### 4. Run in development
-```sh
-composer run dev
-```
-*(or run separately in two terminal tabs: `php artisan serve` and `npm run dev`)*
-
-Open your browser at: **`http://localhost:8000`**
-
----
-
-## Private account
-
-All application pages and settings require login. There is no public registration. Create the owner account with `php artisan account:bootstrap`; it prompts for the email and a hidden temporary password. The first login requires replacing that password. For unattended deployment, use `--email-file` and `--password-file` with private files. Existing demo accounts cannot sign in. An existing owner can only be reset with the explicit `--reset` option.
-
-Run browser tests using `composer run dusk`. They use a temporary database, test accounts, a separate local server and a dedicated ChromeDriver port, leaving your application data untouched.
-
-## Email setup
-
-Open the navigation menu, choose Email and enter a Resend API key and sender address. These settings require signing in to the private account. Store your Laravel `APP_KEY` securely: it encrypts the Resend key in the database, and changing it makes that key unreadable. Use a Resend key limited to sending.
-
-Use a sender on a verified domain for general delivery. `onboarding@resend.dev` only sends to the address associated with your Resend account. After saving, use the test email form. Both test emails and article alerts are queued: keep `php artisan queue:work database` running to process them. Sends are attempted up to three times; if delivery still fails, check the dashboard and `php artisan queue:failed`. A queued message has not yet been delivered.
-
-## Background Scheduler
-
-The Artisan command responsible for crawling feeds and dispatching notifications is:
-```sh
-php artisan blogs:check
-```
-
-To run the Laravel scheduler during local development:
-```sh
-php artisan schedule:work
-```
-
-For production or continuous background checks on Linux, add a single entry to your crontab (`crontab -e`):
-```cron
-* * * * * cd /path/to/larablogs && php artisan schedule:run >> /dev/null 2>&1
-```
-
-> **Local Email Testing**: By default, Laravel uses `MAIL_MAILER=log`, writing sent emails to `storage/logs/laravel.log`. To inspect formatted emails with a web inbox during development, point to a local [Mailpit](https://github.com/axllent/mailpit) server on port `1025` in your `.env`.
-
----
-
-## Testing & Code Quality
-
-Larablogs features an automated quality and testing pipeline covering security audits, backend unit/feature tests with Pest, frontend TypeScript & Vue validations, static analysis at PHPStan level 7, and browser end-to-end tests with Laravel Dusk.
-
-### Run the Full Pipeline
-
-Run every check locally before committing:
+## Commands
 
 ```sh
-./bin/ci
-# or
-composer ci
+gblog serve                  # migrate, then web server + email worker + hourly check
+gblog check [--blog=ID]      # check feeds now (same report and exit code as blogs:check)
+gblog account bootstrap      # create or --reset the owner (--email-file, --password-file)
+gblog migrate                # apply pending migrations
+gblog healthcheck            # exit 0 when the local server answers /up (used by Docker)
 ```
 
-### Individual Commands
+## Environment
 
-| Tool | Purpose | Command |
+| Variable | Default | Notes |
 |---|---|---|
-| **Pest** | Unit & Feature tests (SQLite `:memory:`) | `./vendor/bin/pest` *(or `composer test`)* |
-| **Laravel Dusk** | End-to-end headless browser testing | `php artisan dusk` *(or `composer dusk`)* |
-| **PHPStan** | Level 7 static analysis | `./vendor/bin/phpstan analyse --memory-limit=512M` |
-| **Laravel Pint** | PHP code style & PSR standards | `composer lint:check` *(fix with `composer lint`)* |
-| **ESLint + Prettier** | Vue 3 & TypeScript code quality | `npm run check` *(fix with `npm run format && npm run lint`)* |
-| **Security Audits** | PHP & Node package vulnerabilities | `composer audit && npm audit` |
-| **Vite** | Frontend production build | `npm run build` |
+| `APP_KEY` | required | The Laravel key. Sessions and the stored Resend key depend on it; keep it when switching. |
+| `APP_PREVIOUS_KEYS` | | Comma-separated older keys, as in Laravel. |
+| `APP_ENV` | `production` | Outside production, email without saved settings goes to the log. |
+| `DB_DATABASE` | `database/database.sqlite` | `/data/database.sqlite` in the image. |
+| `GBLOG_LISTEN` | `:8080` | |
+| `GBLOG_SECURE_COOKIES` | `false` | Set `true` behind HTTPS. |
+| `APP_LOCALE` | `en` | Language of messages written outside a request (CLI, scheduler). |
 
----
+The database must be new or fully migrated by Laravel (through
+`2026_12_08_230001_track_feed_baseline_and_delivery`); gblog only adds `go_jobs`, `go_sessions` and
+`gblog_migrations`, so the Laravel app keeps working on the same file.
 
-## License
+## Development
 
-Distributed under the [MIT](LICENSE) License.
+Requires Go (see `go.mod`) and the Tailwind standalone binary pinned in the repository's `mise.toml`.
+No Node.
+
+```sh
+go tool templ generate -path internal/web/views                                   # after editing *.templ
+$(mise which tailwindcss) -i web/app.css -o internal/web/static/app.css --minify # after changing classes
+APP_ENV=local APP_KEY=base64:... DB_DATABASE=/tmp/gblog.sqlite go run ./cmd/gblog serve
+bin/ci                                                                            # full gate
+```
+
+The generated `*_templ.go` files and `internal/web/static/app.css` are committed; `bin/ci` fails when
+they are stale. `bin/ci` runs gofmt, vet, staticcheck, govulncheck, `go test -race` and, when Chromium
+or Chrome is installed, the browser tests (`go test -tags browser ./internal/web/`).
+
+Feed parsing is checked against the PHP parser: `php ../parity/feed-golden.php <dir>` writes the
+expected JSON next to each XML fixture (`internal/feed/testdata/golden`). Real feeds can be dropped
+into `internal/feed/testdata/corpus/` (ignored by git) and compared the same way.
+
+Tests use documentation addresses only (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`,
+`100.64.0.1` for CGNAT): the repository is public.
+
+## Deployment
+
+`compose.yaml` runs one hardened container (read-only root, no capabilities, UID/GID 1000) with the
+same NetBird/Tailscale port binds as the Laravel stack. Its Compose environment file supplies
+`GBLOG_VERSION`, `GBLOG_ENV_FILE`, `GBLOG_DATA_DIR`, `GBLOG_NETBIRD_IPV4`, `GBLOG_NETBIRD_IPV6`,
+`GBLOG_TAILSCALE_IPV4` and optionally `GBLOG_PORT`. The application environment file can be the
+Laravel one: gblog reads `APP_KEY`, `APP_ENV`, `DB_DATABASE` and ignores the rest.
+
+The switch from the PHP stack and the rollback are described in section 7 of the plan.
+
+## Footprint
+
+Measured on the homelab at the switch (2026-12-12, 6 blogs, 2,387 posts):
+
+| | PHP stack (app + worker + scheduler) | gblog |
+|---|---|---|
+| Image | 794 MB | 31.6 MB |
+| Idle memory | ~84 MB | ~8 MB |
+
+The switch itself, and the rollback, are recorded in section 7.1 of the plan.

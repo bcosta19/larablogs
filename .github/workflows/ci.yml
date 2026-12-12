@@ -1,18 +1,10 @@
-name: gblog
+name: CI
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'gblog/**'
-      - 'mise.toml'
-      - '.github/workflows/gblog.yml'
   pull_request:
-    paths:
-      - 'gblog/**'
-      - 'mise.toml'
-      - '.github/workflows/gblog.yml'
 
 permissions:
   contents: read
@@ -21,9 +13,6 @@ jobs:
   ci:
     name: gblog pipeline
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: gblog
 
     steps:
       - name: Checkout code
@@ -32,12 +21,11 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: gblog/go.mod
-          cache-dependency-path: gblog/go.sum
+          go-version-file: go.mod
 
       - name: Install Tailwind CSS standalone (version pinned in mise.toml)
         run: |
-          version="$(sed -n 's/^"aqua:tailwindlabs\/tailwindcss" = "\(.*\)"$/\1/p' ../mise.toml)"
+          version="$(sed -n 's/^"aqua:tailwindlabs\/tailwindcss" = "\(.*\)"$/\1/p' mise.toml)"
           curl -fsSL -o "$RUNNER_TEMP/tailwindcss" \
             "https://github.com/tailwindlabs/tailwindcss/releases/download/v${version}/tailwindcss-linux-x64"
           chmod +x "$RUNNER_TEMP/tailwindcss"

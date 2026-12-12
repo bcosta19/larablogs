@@ -21,10 +21,15 @@ passando: gofmt, vet, staticcheck, govulncheck, `go test -race`, testes de naveg
 que o templ e o CSS gerados estão em dia.
 
 **Fase 7 feita em 2026-12-12**: o homelab roda o gblog (`471ce76`) no lugar da stack PHP. Detalhes e
-números na seção 7.1. No mesmo dia, o repo no GitHub foi renomeado para `bcosta19/gblog` (passo 4 da
-fase 8, adiantado porque não afeta o rollback). O `.ai-memory.toml` fixa a identidade antiga
-(`github.com/bcosta19/larablogs`), então a memória continua no projeto `bcosta19-larablogs`. O resto
-da fase 8 (remover o Laravel e subir o `gblog/` para a raiz) espera algumas semanas sem rollback.
+números na seção 7.1.
+
+**Fase 8 feita no mesmo dia**, a pedido do dono, sem esperar as semanas previstas. O repo virou
+`bcosta19/gblog`, o Laravel saiu e o módulo Go subiu de `gblog/` para a raiz (por isso os caminhos
+`gblog/...` deste documento são anteriores à mudança). A migration `0004_drop_laravel_tables` apagou
+as tabelas que só o Laravel usava. Com isso, voltar ao PHP só é possível restaurando
+`precutover-gblog-<ts>.sqlite`, o que perde o que mudou depois. O projeto no ai-memory foi renomeado
+para `bcosta19-gblog`, e o `.ai-memory.toml` mantém a identidade antiga
+(`github.com/bcosta19/larablogs`), à qual a memória está ligada.
 
 Paridade do `check` validada numa cópia do banco local de desenvolvimento (4 feeds reais): PHP e Go
 encontraram os mesmos 35 posts (GUID, título, URL e data idênticos) e enfileiraram 35 alertas cada um.
@@ -278,7 +283,8 @@ como está. O Dockerfile e o Compose do gblog ficam em `gblog/` até a fase 8.
 
 **Fase 7: corte no homelab** (seção 7) **e medição** (seção 8).
 
-**Fase 8: o gblog assume o repo.** Só depois de algumas semanas estável, sem rollback.
+**Fase 8: o gblog assume o repo.** Só depois de algumas semanas estável, sem rollback. (Feita em
+2026-12-12; ver o estado no topo.)
 1. Um commit remove o Laravel e tudo que é só dele: `app/`, `bootstrap/`, `config/`, `database/`,
    `lang/`, `public/`, `resources/`, `routes/`, `storage/`, `tests/`, `artisan`, `composer.*`,
    `package*.json`, `vite.config.ts`, configs de lint, o `Dockerfile`/`compose.yaml`/`deploy/` antigos,
@@ -286,10 +292,9 @@ como está. O Dockerfile e o Compose do gblog ficam em `gblog/` até a fase 8.
 2. Outro commit faz `git mv gblog/* .`, mantendo o histórico, e ajusta caminhos no CI e no Compose.
 3. Reescrever `README.md`, `README.pt-BR.md` e `AGENTS.md` para o gblog (sai o bloco do Laravel Boost,
    saem `boost.json` e `opencode.json` se não forem mais usados).
-4. ~~Renomear o repo no GitHub de `larablogs` para `gblog` e atualizar o `origin`~~ (feito em
-   2026-12-12). Falta renomear a pasta local para `~/Projects/gblog` e decidir a memória: manter o
-   `.ai-memory.toml` apontando para a identidade antiga ou renomear o projeto com
-   `ai-memory rename-project` e conferir o resultado com `ai-memory doctor`.
+4. Renomear o repo no GitHub de `larablogs` para `gblog` (o GitHub redireciona a URL antiga),
+   atualizar o `origin` e renomear a pasta local para `~/Projects/gblog`. No ai-memory, renomear o
+   projeto com `ai-memory rename-project` e manter a identidade antiga no `.ai-memory.toml`.
 5. Atualizar a linha do projeto no `~/Projects/AGENTS.md` (pasta, nome no ai-memory `bcosta19-gblog`,
    nome antigo `larablogs`, stack Go/templ/SQLite).
 6. Num banco já sem rollback possível, uma migration remove as tabelas do Laravel que ficaram sem uso

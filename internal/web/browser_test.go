@@ -1,7 +1,7 @@
 //go:build browser
 
 // Browser tests drive headless Chromium against the real handlers (go test -tags browser).
-// They port tests/Browser/LarablogsTest.php.
+// They started as a port of the Laravel app's Dusk suite (tests/Browser/LarablogsTest.php).
 package web
 
 import (

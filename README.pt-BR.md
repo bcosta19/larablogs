@@ -1,144 +1,174 @@
 <p align="center">
-  <img src="public/favicon.svg" width="96" height="96" alt="Larablogs icon">
+  <img src="internal/web/static/favicon.svg" width="96" height="96" alt="Ícone do gblog">
 </p>
-<h1 align="center">Larablogs</h1>
-<p align="center"><strong>Curadoria contínua e radar pessoal de blogs com notificações instantâneas.</strong></p>
+<h1 align="center">gblog</h1>
+<p align="center"><strong>Um radar pessoal de blogs e feeds RSS que avisa por e-mail cada artigo novo.</strong></p>
 <p align="center">
-  <a href="#o-que-você-pode-fazer">Recursos</a> ·
-  <a href="#telas-do-projeto">Capturas de tela</a> ·
-  <a href="#instalação">Instalação</a> ·
-  <a href="#verificação-em-segundo-plano">Background Scheduler</a> ·
-  <a href="#stack-e-requisitos">Stack</a> ·
-  <a href="#testes">Testes</a> ·
+  <a href="#o-que-ele-faz">Recursos</a> ·
+  <a href="#telas">Telas</a> ·
+  <a href="#começo-rápido">Começo rápido</a> ·
+  <a href="#configuração">Configuração</a> ·
+  <a href="#deploy">Deploy</a> ·
+  <a href="#desenvolvimento">Desenvolvimento</a> ·
   <a href="README.md">English</a>
 </p>
 
-Um monitor pessoal de publicações da web construído com **PHP 8.5, Laravel 13, Vue.js 3, Inertia.js e Tailwind CSS v4**.
-Basta colar a URL de qualquer blog ou feed RSS para acompanhar novas postagens e receber alertas instantâneos no seu e-mail, com linha de base anti-spam e uma interface editorial serena com suporte a múltiplos idiomas e temas.
+O gblog acompanha os blogs que você segue, verifica os feeds deles a cada hora e manda um e-mail quando
+aparece um artigo novo. É um binário Go único: serve HTML gerado no servidor (templ + Tailwind CSS,
+com htmx em alguns pontos), roda o worker de e-mail e a verificação de hora em hora, e guarda tudo num
+arquivo SQLite. Todas as páginas funcionam sem JavaScript.
+
+Ele nasceu como Larablogs, um app Laravel + Vue, e foi portado para Go para pesar menos num servidor
+doméstico (veja [o consumo](#consumo) e [o plano do port](docs/go-port-plan.md)).
 
 ---
 
-## Telas do projeto
+## Telas
 
 <p align="center">
-  <img src="docs/screenshots/larablogs-dark.png" alt="Larablogs em Tema Escuro (Editorial Midnight) com publicações cadastradas, ícones e estatísticas" width="100%">
+  <img src="docs/screenshots/gblog-dark.png" alt="Painel do gblog no tema editorial escuro padrão, com o formulário de inscrição e as publicações cadastradas" width="100%">
 </p>
 
-*Tema Escuro padrão (Editorial Midnight) — tipografia clássica, selos de alto contraste para favicons escuros e controle de verificação.*
+*O tema editorial escuro padrão: formulário de inscrição, estatísticas e publicações cadastradas.*
 
 <p align="center">
-  <img src="docs/screenshots/larablogs-posts.png" alt="Larablogs - Aba de Últimos Artigos Detectados" width="100%">
+  <img src="docs/screenshots/gblog-posts.png" alt="Aba de artigos recentes do gblog, com o blog e a data de cada artigo" width="100%">
 </p>
 
-*Aba de Artigos Recentes — confira o blog de origem e o status da notificação de cada artigo.*
+*Artigos recentes: cada artigo com o blog de origem, a data e um link para o leitor interno.*
 
 <p align="center">
-  <img src="docs/screenshots/larablogs-light.png" alt="Larablogs em Tema Claro (Papel Marfim Editorial)" width="100%">
+  <img src="docs/screenshots/gblog-light.png" alt="Painel do gblog no tema claro marfim" width="100%">
 </p>
 
-*Tema Claro alternativo no estilo tradicional de folhetim e papel marfim.*
+*O mesmo painel no modo claro.*
 
 ---
 
-## O que você pode fazer
+## O que ele faz
 
-| Recurso | No Larablogs |
+| Recurso | Detalhes |
 |---|---|
-| **Descoberta Inteligente** | Insira apenas a URL principal do blog (ex.: `https://laravel-news.com`); o sistema localiza automaticamente as tags RSS/Atom no HTML ou rotas comuns (`/feed`, `/rss`, `/atom.xml`). |
-| **Linha de Base Anti-Spam** | Ao cadastrar um blog, os artigos já existentes são arquivados como baseline sem disparar e-mails retroativos. Apenas novos artigos após o cadastro geram alertas. |
-| **Design Editorial** | Tipografia clássica de jornal e boletim periódico com modo escuro nativo (*Midnight Editorial*) e alternância instantânea para modo claro com persistência em `localStorage`. |
-| **Multi-idioma (i18n)** | Suporte completo a 5 idiomas no cabeçalho: 🇧🇷 Português, 🇺🇸 English, 🇪🇸 Español, 🇫🇷 Français e 🇩🇪 Deutsch, com datas e tempos relativos formatados de acordo com o idioma. |
-| **Alertas por e-mail** | Novos artigos entram na fila do SQLite. O worker tenta reenviar os alertas e o painel sinaliza falhas de entrega. Não precisa de Redis. |
-| **Controle Individual** | Verificação sob demanda via botão (*Check now*), pausa/retomada de monitoramento e exclusão com confirmação. |
+| **Descoberta de feed** | Cole o endereço do blog; o gblog acha o feed RSS/Atom nas tags `<link>` da página ou nos caminhos de costume (`/feed`, `/rss`, `/atom.xml`, ...). |
+| **Sem enxurrada de e-mails ao cadastrar** | A primeira verificação de um blog arquiva o que já foi publicado. Só os artigos que aparecem depois geram e-mail. |
+| **Verificação de hora em hora** | Todo blog ativo é verificado na hora cheia; qualquer blog também pode ser verificado na hora, pausado, retomado ou removido. |
+| **Alertas por e-mail** | Os alertas saem pelo [Resend](https://resend.com) e entram numa fila no SQLite, na mesma transação que grava o artigo, com três tentativas. O painel mostra os alertas que não foram entregues. |
+| **Leitor interno** | Abre o artigo como texto limpo dentro do app. O acesso é protegido contra SSRF: só endereços públicos nas portas 80/443, validados de novo a cada redirecionamento. |
+| **Temas e idiomas** | Cinco temas (Editorial, com modo escuro e claro; Linear / Raycast; Hacker TUI; Neo-Brutalism; Apple Bento) e cinco idiomas (Português, English, Español, Français, Deutsch). As preferências ficam em cookies, então o servidor já devolve a página certa. |
+| **Um só dono** | Uma conta privada, sem cadastro. O primeiro login pede uma senha nova. |
 
 ---
 
-## Stack e requisitos
+## Começo rápido
 
-- **PHP**: 8.5.x
-- **Node.js**: 24.x
-- **Laravel**: 13.x
-- **Frontend**: Vue.js 3, Inertia.js 3, Tailwind CSS v4, Vite
-- **Banco de Dados**: SQLite (zero-config, em `database/database.sqlite`)
-- **Versionamento de Runtime**: `mise` (`mise.toml`)
+Requisitos: Go 1.27.5 (fixado no `mise.toml`; `mise install` instala).
 
----
-
-## Instalação
-
-### 1. Clonar o repositório
 ```sh
 git clone git@github.com:bcosta19/gblog.git
 cd gblog
+
+export APP_ENV=local
+export APP_KEY="base64:$(head -c 32 /dev/urandom | base64)"   # guarde: veja Configuração
+export DB_DATABASE=/tmp/gblog.sqlite
+
+go run ./cmd/gblog account bootstrap   # pede o e-mail do dono e uma senha temporária
+go run ./cmd/gblog serve               # http://localhost:8080
 ```
 
-### 2. Instalar dependências
-```sh
-composer install
-npm install
-```
+Fora de produção, e enquanto as configurações de e-mail não forem salvas, os e-mails vão para o log em
+vez de serem enviados.
 
-### 3. Configurar ambiente e banco de dados
-```sh
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate
-```
-
-### 4. Executar em desenvolvimento
-```sh
-composer run dev
-```
-*(ou separadamente em dois terminais: `php artisan serve` e `npm run dev`)*
-
-Abra no navegador em: **`http://localhost:8000`**
-
----
-
-## Conta privada
-
-Todas as páginas e configurações exigem login. Não há cadastro público. Crie a conta proprietária com `php artisan account:bootstrap`: o comando pede e-mail e senha temporária oculta. O primeiro login exige trocar essa senha. No deploy automatizado, use `--email-file` e `--password-file` com arquivos privados. Contas de demonstração existentes não podem entrar. A redefinição de uma conta proprietária exige a opção explícita `--reset`.
-
-Execute os testes de navegador com `composer run dusk`. Eles usam banco temporário, contas fictícias, servidor separado e porta exclusiva para o ChromeDriver, preservando seus dados.
-
-## Configuração de e-mail
-
-No menu de navegação, abra E-mail e informe a chave de API do Resend e o endereço remetente. A configuração exige autenticação na conta privada. Guarde a `APP_KEY` do Laravel: ela criptografa a chave do Resend no banco, e alterá-la impede a leitura dessa chave. Use uma chave do Resend restrita a envio.
-
-Para envio geral, use um remetente de domínio verificado. `onboarding@resend.dev` só envia ao endereço associado à sua conta Resend. Após salvar, use o formulário de teste. E-mails de teste e alertas de artigos entram na fila: mantenha `php artisan queue:work database` em execução. Cada envio tem até três tentativas; se ainda falhar, consulte o painel e `php artisan queue:failed`. Estar na fila não comprova a entrega.
-
-## Verificação em segundo plano
-
-O comando Artisan responsável por varrer os feeds cadastrados e disparar os alertas é o:
-```sh
-php artisan blogs:check
-```
-
-Para manter o agendador nativo do Laravel escutando em desenvolvimento:
-```sh
-php artisan schedule:work
-```
-
-Para produção ou execução contínua no Linux, basta uma única linha no seu crontab (`crontab -e`):
-```cron
-* * * * * cd /caminho/para/larablogs && php artisan schedule:run >> /dev/null 2>&1
-```
-
-> **Dica de E-mail Local**: Por padrão, o Laravel utiliza `MAIL_MAILER=log`, gravando os e-mails disparados em `storage/logs/laravel.log`. Para visualizar os e-mails com interface web em desenvolvimento, aponte para um servidor [Mailpit](https://github.com/axllent/mailpit) na porta `1025` no seu `.env`.
-
----
-
-## Testes
-
-A aplicação inclui suite completa de testes de feature cobrindo a descoberta de feed, baseline, checagem, notificações e comandos CLI:
+### Comandos
 
 ```sh
-php artisan test
+gblog serve                  # migra e sobe o servidor web + worker de e-mail + verificação de hora em hora
+gblog check [--blog=ID]      # verifica os feeds agora (um blog com --blog, mesmo pausado)
+gblog account bootstrap      # cria o dono, ou troca a senha dele com --reset
+                             # (--email-file / --password-file para instalação sem interação)
+gblog migrate                # aplica as migrations pendentes
+gblog healthcheck            # sai com 0 quando o servidor local responde /up (usado pelo Docker)
 ```
 
 ---
 
-## Licença
+## Configuração
 
-Distribuído sob a licença [MIT](LICENSE).
+| Variável | Padrão | Observações |
+|---|---|---|
+| `APP_KEY` | obrigatória | `base64:` + 32 bytes aleatórios. Cifra a chave do Resend guardada no banco: trocá-la torna essa chave ilegível. |
+| `APP_PREVIOUS_KEYS` | | Chaves antigas, separadas por vírgula, que ainda decifram. |
+| `APP_ENV` | `production` | Fora de produção, e-mail sem configuração salva vai para o log. |
+| `DB_DATABASE` | `database/database.sqlite` | `/data/database.sqlite` na imagem Docker. |
+| `GBLOG_LISTEN` | `:8080` | Endereço em que o servidor escuta. |
+| `GBLOG_SECURE_COOKIES` | `false` | Use `true` quando servido por HTTPS. |
+| `APP_LOCALE` | `en` | Idioma das mensagens escritas fora de uma requisição (CLI, agendador). |
+
+**E-mail.** Entre, abra *E-mail* no menu e informe uma chave de API do Resend (basta uma chave só de
+envio) e o remetente. Use um remetente de domínio verificado: `onboarding@resend.dev` só entrega no
+endereço dono da conta Resend. A mesma página envia um e-mail de teste e acompanha a entrega.
+
+---
+
+## Deploy
+
+O `compose.yaml` roda um container endurecido: sistema de arquivos raiz somente leitura, sem
+capabilities, UID/GID 1000 e imagem distroless de uns 32 MB. Ele publica HTTP só nos endereços de VPN
+privados que você informar.
+
+```sh
+docker compose --env-file /private/compose.env build
+docker compose --env-file /private/compose.env run --rm gblog account bootstrap \
+  --email-file /data/owner-email --password-file /data/owner-password
+docker compose --env-file /private/compose.env up -d
+```
+
+O arquivo de ambiente do Compose define `GBLOG_VERSION`, `GBLOG_ENV_FILE` (o ambiente da aplicação,
+acima), `GBLOG_DATA_DIR` (diretório do host com dono UID 1000, montado em `/data`),
+`GBLOG_NETBIRD_IPV4`, `GBLOG_NETBIRD_IPV6`, `GBLOG_TAILSCALE_IPV4` e, opcionalmente, `GBLOG_PORT`
+(padrão 80). O `gblog serve` migra o banco ao subir.
+
+Os endereços de VPN podem ainda não existir quando o Docker sobe após um reboot, e aí a porta não é
+publicada. Permita que o host use endereços que ainda não tem:
+
+```sh
+printf 'net.ipv4.ip_nonlocal_bind = 1\nnet.ipv6.ip_nonlocal_bind = 1\n' | sudo tee /etc/sysctl.d/90-gblog-vpn-bind.conf
+sudo sysctl --system
+```
+
+Faça backup do banco com o backup do SQLite (`VACUUM INTO` ou `.backup`), não copiando o arquivo em
+uso, e guarde a `APP_KEY` junto. O `/up` é público; todo o resto exige o login do dono.
+
+### Consumo
+
+Medido no servidor doméstico quando o gblog substituiu a stack Laravel (6 blogs, 2.387 artigos):
+
+| | Laravel (app + worker + scheduler) | gblog |
+|---|---|---|
+| Imagem | 794 MB | 31,6 MB |
+| Memória ociosa | ~84 MB | ~8 MB |
+
+---
+
+## Desenvolvimento
+
+Você precisa do Go e do binário standalone do Tailwind CSS fixado no `mise.toml`. Não há Node.
+
+```sh
+go tool templ generate -path internal/web/views                                   # depois de editar *.templ
+$(mise which tailwindcss) -i web/app.css -o internal/web/static/app.css --minify # depois de mudar classes
+bin/ci                                                                            # gate completo
+```
+
+Os `*_templ.go` gerados e o `internal/web/static/app.css` ficam no git, e o `bin/ci` falha quando estão
+desatualizados. O `bin/ci` roda gofmt, vet, staticcheck, govulncheck, `go test -race` e, com Chromium
+ou Chrome instalado, os testes de navegador (`go test -tags browser ./internal/web/`).
+
+- **A identidade dos artigos é crítica.** Os GUIDs precisam ficar exatamente como estão: se mudarem,
+  todo artigo guardado parece novo e é enviado de novo. As fixtures em `internal/feed/testdata/golden`
+  foram gravadas com o parser PHP original e fixam esse comportamento. Feeds reais podem ir para
+  `internal/feed/testdata/corpus/`, que o git ignora.
+- **Compatibilidade com o Laravel.** O schema, os timestamps e a chave do Resend cifrada mantêm o
+  formato do app Laravel (`internal/laravelcompat`), então um banco criado pelo Larablogs funciona como
+  está. O gblog o adota na primeira subida e apaga as tabelas que só o Laravel usava.
+- **Repositório público.** Os testes usam só endereços de documentação (`192.0.2.0/24`,
+  `198.51.100.0/24`, `203.0.113.0/24`, e `100.64.0.1` para CGNAT).

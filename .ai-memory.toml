@@ -1,5 +1,5 @@
-# Keep this checkout's memory in the project created while the repository was
-# github.com/bcosta19/larablogs (renamed to gblog on 2026-12-12).
+# This repository was github.com/bcosta19/larablogs until 2026-12-12. Its memory is tied to that
+# identity, so keep it here; the project itself is named after the new repository.
 workspace = "default"
-project = "bcosta19-larablogs"
+project = "bcosta19-gblog"
 identity = "github.com/bcosta19/larablogs"

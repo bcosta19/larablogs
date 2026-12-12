@@ -87,13 +87,24 @@ func (b *browser) run(actions ...chromedp.Action[chromedp.Void]) {
 	ctx, cancel := context.WithTimeout(b.ctx, step)
 	defer cancel()
 	if err := chromedp.Do(ctx, actions...); err != nil {
-		b.t.Fatal(err)
+		b.t.Fatalf("%v\npage: %s", err, b.snapshot())
 	}
 }
 
 func (b *browser) visit(path string) { b.run(chromedp.Navigate(b.http.URL + path)) }
 
-func (b *browser) waitFor(sel string) { b.run(chromedp.WaitVisible(chromedp.CSS(sel))) }
+// waitFor waits until sel matches a rendered element. It polls in the page like until does:
+// chromedp's WaitVisible tracks DOM nodes, and after an hx-boost swap replaced the body it
+// timed out on CI with the element already on screen.
+func (b *browser) waitFor(sel string) {
+	b.t.Helper()
+	b.until(fmt.Sprintf(`(() => {
+		const el = document.querySelector(%q);
+		if (!el) return false;
+		const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+		return r.width > 0 && r.height > 0 && s.visibility !== 'hidden';
+	})()`, sel))
+}
 
 type clickPoint struct {
 	X   float64 `json:"x"`

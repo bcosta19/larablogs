@@ -4,8 +4,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -137,42 +135,5 @@ func TestBcryptAcceptsLaravelHashes(t *testing.T) {
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(f.Bcrypt.Hash), []byte("wrong")); err == nil {
 		t.Fatal("wrong password accepted")
-	}
-}
-
-// TestPHPReadsGoOutput checks the other direction (rollback safety). It needs PHP and the
-// Laravel vendor directory, so it only runs inside the larablogs checkout.
-func TestPHPReadsGoOutput(t *testing.T) {
-	script, _ := filepath.Abs("../../../parity/encrypter.php")
-	if _, err := exec.LookPath("php"); err != nil {
-		t.Skip("php not installed")
-	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(script), "../vendor/autoload.php")); err != nil {
-		t.Skip("Laravel vendor directory not available")
-	}
-	f := loadFixtures(t)
-	e := newTestEncrypter(t, f.Key)
-	plain := "re_from_go ✓"
-	payload, err := e.EncryptString(plain)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.Command("php", script, "decrypt", f.Key)
-	cmd.Stdin = strings.NewReader(payload)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("php decrypt: %v\n%s", err, out)
-	}
-	if string(out) != plain {
-		t.Fatalf("php decrypted %q, want %q", out, plain)
-	}
-
-	hash, err := bcrypt.GenerateFromPassword([]byte("go made this"), bcrypt.DefaultCost)
-	if err != nil {
-		t.Fatal(err)
-	}
-	verify := exec.Command("php", "-r", `exit(password_verify($argv[1], $argv[2]) ? 0 : 1);`, "go made this", string(hash))
-	if err := verify.Run(); err != nil {
-		t.Fatalf("PHP rejected Go bcrypt hash: %v", err)
 	}
 }

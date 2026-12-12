@@ -25,9 +25,10 @@ type golden struct {
 	Items      []goldenItem `json:"items"`
 }
 
-// TestGolden compares Parse with the Laravel FeedParser output stored by
-// `php parity/feed-golden.php`. testdata/corpus holds real feeds and is not committed (the
-// repository is public); it is checked when present.
+// TestGolden compares Parse with the output of the Laravel FeedParser, recorded once per
+// fixture while the PHP app was the reference: the GUIDs must not change, or every stored post
+// comes back as new. testdata/corpus holds real feeds and is not committed (the repository is
+// public); it is checked when present.
 func TestGolden(t *testing.T) {
 	files, _ := filepath.Glob("testdata/golden/*.json")
 	corpus, _ := filepath.Glob("testdata/corpus/*.json")

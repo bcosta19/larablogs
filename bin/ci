@@ -1,65 +1,51 @@
 #!/usr/bin/env bash
+# Quality pipeline for gblog. Run from anywhere: bin/ci
+# Browser tests run when Chromium or Chrome is installed (or GBLOG_BROWSER_TESTS=1 forces them).
 set -euo pipefail
 
-# Define styling
-BOLD='\033[1m'
-GREEN='\033[0;32m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-step() {
-    echo -e "\n${BOLD}${BLUE}==>${NC} ${BOLD}$1${NC}"
-}
+step() { printf '\n\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$1"; }
 
-success() {
-    echo -e "${GREEN}✓ $1${NC}"
-}
+step "Generated templ code is current"
+go tool templ generate -path internal/web/views >/dev/null 2>&1
+git diff --exit-code -- internal/web/views || { echo "Run: go tool templ generate -path internal/web/views"; exit 1; }
+test -z "$(git ls-files --others --exclude-standard internal/web/views)" || { echo "Untracked generated views"; exit 1; }
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$DIR"
+step "Built CSS is current"
+# The version is pinned in the repository's mise.toml; other installs may differ by a patch.
+tailwind_version=4.3.5
+tailwind="${TAILWINDCSS:-$(mise which tailwindcss 2>/dev/null || command -v tailwindcss || true)}"
+if [ -z "$tailwind" ]; then
+	echo "tailwindcss $tailwind_version standalone not found (set TAILWINDCSS)"; exit 1
+fi
+"$tailwind" --help 2>&1 | grep -q "v$tailwind_version" || { echo "$tailwind is not tailwindcss v$tailwind_version"; exit 1; }
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+"$tailwind" -i web/app.css -o "$tmp" --minify >/dev/null 2>&1
+cmp -s "$tmp" internal/web/static/app.css || { echo "Run: tailwindcss -i web/app.css -o internal/web/static/app.css --minify"; exit 1; }
 
-echo -e "${BOLD}Starting Larablogs Quality & CI Pipeline...${NC}"
+step "Formatting"
+unformatted="$(gofmt -l .)"
+test -z "$unformatted" || { echo "$unformatted"; exit 1; }
 
-# 1. Composer Security Audit
-step "[1/8] Security: Composer Audit"
-composer audit
-success "Composer audit passed (0 advisories)"
+step "Vet and staticcheck"
+go vet ./...
+go vet -tags browser ./internal/web/
+go tool staticcheck ./...
+go tool staticcheck -tags browser ./internal/web/
 
-# 2. NPM Security Audit
-step "[2/8] Security: NPM Audit"
-npm audit
-success "NPM audit passed (0 vulnerabilities)"
+step "Known vulnerabilities"
+go tool govulncheck ./...
 
-# 3. PHP Code Style (Pint)
-step "[3/8] PHP Code Style: Laravel Pint"
-./vendor/bin/pint --test
-success "Laravel Pint passed"
+step "Tests (race detector)"
+go test -race ./...
 
-# 4. PHP Static Analysis (PHPStan Level 7)
-step "[4/8] PHP Static Analysis: PHPStan"
-./vendor/bin/phpstan analyse --memory-limit=512M
-success "PHPStan passed with 0 errors"
+if [ "${GBLOG_BROWSER_TESTS:-}" = 1 ] || command -v chromium >/dev/null || command -v google-chrome >/dev/null; then
+	step "Browser tests (headless Chromium)"
+	go test -tags browser -run TestBrowser ./internal/web/
+else
+	echo "Skipping browser tests: no Chromium or Chrome"
+fi
 
-# 5. Frontend Quality (ESLint + Prettier + TypeScript)
-step "[5/8] Frontend Quality: ESLint, Prettier & vue-tsc"
-npm run check
-success "Frontend quality checks passed"
-
-# 6. Frontend Build (Vite)
-step "[6/8] Frontend Build: Vite Production Build"
-npm run build
-success "Vite build completed successfully"
-
-# 7. Backend Tests (Pest + SQLite in-memory)
-step "[7/8] Backend Tests: Pest (Unit & Feature)"
-./vendor/bin/pest
-success "All Pest tests passed"
-
-# 8. Frontend Browser Tests (Laravel Dusk)
-step "[8/8] Browser Tests: Laravel Dusk"
-LARABLOGS_DUSK_SKIP_BUILD=1 bash bin/dusk
-success "All Laravel Dusk browser tests passed"
-
-echo -e "\n${BOLD}${GREEN}========================================"
-echo -e "  🎉 ALL PIPELINE CHECKS PASSED!"
-echo -e "========================================${NC}\n"
+printf '\n\033[0;32m✓ gblog CI passed\033[0m\n'

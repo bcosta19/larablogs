@@ -1,39 +1,18 @@
-FROM node:24-bookworm-slim AS node
-FROM composer:2 AS composer
-
-FROM php:8.4-apache-bookworm AS base
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libsqlite3-dev libonig-dev unzip ca-certificates \
-    && docker-php-ext-install -j2 pdo_sqlite mbstring pcntl opcache \
-    && a2enmod rewrite \
-    && sed -i 's/Listen 80/Listen 8080/' /etc/apache2/ports.conf \
-    && rm -rf /var/lib/apt/lists/*
-COPY deploy/apache.conf /etc/apache2/sites-available/000-default.conf
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
-WORKDIR /var/www/html
-
-FROM base AS build
-COPY --from=composer /usr/bin/composer /usr/local/bin/composer
-COPY --from=node /usr/local/bin/node /usr/local/bin/node
-COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+# gblog: one static binary. The templ output and the Tailwind CSS are generated and committed
+# (bin/ci checks they are current), so the image build needs only the Go toolchain.
+FROM golang:1.27-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-ENV APP_ENV=production APP_DEBUG=false VITE_APP_NAME=Larablogs
-RUN composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader \
-    && npm ci \
-    && npm run build \
-    && rm -rf node_modules
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gblog ./cmd/gblog
 
-FROM base AS runtime
-RUN groupmod -g 1000 www-data && usermod -u 1000 -g 1000 www-data \
-    && mkdir -p /var/run/apache2 /var/lock/apache2 /data \
-    && chown -R 1000:1000 /var/run/apache2 /var/lock/apache2 /var/log/apache2 /data
-COPY --chown=1000:1000 --from=build /var/www/html /var/www/html
-COPY --chmod=755 deploy/entrypoint.sh /usr/local/bin/larablogs-entrypoint
-# HOME (/var/www) is read-only for www-data; give maintenance tools such as tinker a writable place.
-ENV XDG_CONFIG_HOME=/tmp/.config XDG_DATA_HOME=/tmp/.local/share
-USER www-data
+# distroless/static has CA certificates and no shell; the binary also embeds tzdata.
+FROM gcr.io/distroless/static-debian12:nonroot AS runtime
+COPY --from=build /out/gblog /usr/local/bin/gblog
+# Same UID/GID as the Laravel containers, so the existing data directory keeps working.
+USER 1000:1000
+ENV GBLOG_LISTEN=:8080 DB_DATABASE=/data/database.sqlite
 EXPOSE 8080
-ENTRYPOINT ["larablogs-entrypoint"]
-CMD ["apache2-foreground"]
+ENTRYPOINT ["/usr/local/bin/gblog"]
+CMD ["serve"]

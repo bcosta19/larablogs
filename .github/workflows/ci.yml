@@ -11,76 +11,32 @@ permissions:
 
 jobs:
   ci:
-    name: Larablogs Pipeline
+    name: gblog pipeline
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - name: Setup Go
+        uses: actions/setup-go@v5
         with:
-          php-version: '8.4'
-          extensions: mbstring, dom, fileinfo, sqlite, pdo_sqlite
-          tools: composer:v2
-          coverage: none
+          go-version-file: go.mod
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Get Composer Cache Directory
-        id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-
-      - name: Cache Composer dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
-          restore-keys: ${{ runner.os }}-composer-
-
-      - name: Install Composer Dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
-
-      - name: Install NPM Dependencies
-        run: npm ci
-
-      - name: Prepare Application Environment
+      - name: Install Tailwind CSS standalone (version pinned in mise.toml)
         run: |
-          cp .env.example .env
-          php artisan key:generate
-          touch database/database.sqlite
-          php artisan migrate --force
+          version="$(sed -n 's/^"aqua:tailwindlabs\/tailwindcss" = "\(.*\)"$/\1/p' mise.toml)"
+          curl -fsSL -o "$RUNNER_TEMP/tailwindcss" \
+            "https://github.com/tailwindlabs/tailwindcss/releases/download/v${version}/tailwindcss-linux-x64"
+          chmod +x "$RUNNER_TEMP/tailwindcss"
+          echo "TAILWINDCSS=$RUNNER_TEMP/tailwindcss" >> "$GITHUB_ENV"
 
-      - name: Security - Composer Audit
-        run: composer audit
+      # Ubuntu's AppArmor blocks the unprivileged user namespaces Chrome's sandbox needs; allow
+      # them on the runner instead of running the browser with --no-sandbox.
+      - name: Allow the Chrome sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      - name: Security - NPM Audit
-        run: npm audit
-
-      - name: PHP Code Style - Pint
-        run: ./vendor/bin/pint --test
-
-      - name: PHP Static Analysis - PHPStan
-        run: ./vendor/bin/phpstan analyse --memory-limit=512M
-
-      - name: Frontend Quality - ESLint, Prettier & TypeScript
-        run: npm run check
-
-      - name: Frontend Build - Vite
-        run: npm run build
-
-      - name: Backend Tests - Pest (SQLite :memory:)
-        run: ./vendor/bin/pest
-
-      - name: Prepare ChromeDriver for Dusk
-        run: php artisan dusk:chrome-driver --detect
-
-      - name: Run isolated Browser Tests (Dusk)
-        run: composer run dusk
+      - name: Quality, tests and browser tests
+        run: bin/ci
         env:
-          LARABLOGS_DUSK_SKIP_BUILD: '1'
+          GBLOG_BROWSER_TESTS: '1'

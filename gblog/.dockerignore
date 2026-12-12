@@ -1,7 +1,0 @@
-.git
-bin/gblog
-tmp
-internal/feed/testdata/corpus
-*.sqlite*
-.env
-.env.*
